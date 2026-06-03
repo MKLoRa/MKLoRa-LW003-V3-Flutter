@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw004pb.dart';
+import '../../../../../../ble/lw003v3.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../../device_detail_utils.dart';
 
 class FilterMacPage extends StatefulWidget {
   const FilterMacPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
   @override
   State<FilterMacPage> createState() => _FilterMacPageState();
 }
@@ -32,9 +32,9 @@ class _FilterMacPageState extends State<FilterMacPage> {
       if (!mounted) return;
       for (final c in _macs) { c.dispose(); }
       _macs.clear();
-      _precise = Lw004PbParamHelpers.uint8(precise.data) == 1;
-      _reverse = Lw004PbParamHelpers.uint8(reverse.data) == 1;
-      for (final mac in Lw004PbDataCodec.decodeMacRules(rules.data)) {
+      _precise = Lw003V3ParamHelpers.uint8(precise.data) == 1;
+      _reverse = Lw003V3ParamHelpers.uint8(reverse.data) == 1;
+      for (final mac in Lw003V3DataCodec.decodeMacRules(rules.data)) {
         _macs.add(TextEditingController(text: mac));
       }
       setState(() {});
@@ -78,7 +78,7 @@ class _FilterMacPageState extends State<FilterMacPage> {
       final ok = (await Future.wait([
         api.writeFilterMacPrecise([_precise ? 1 : 0]),
         api.writeFilterMacReverse([_reverse ? 1 : 0]),
-        api.writeFilterMacRules(Lw004PbDataCodec.encodeMacRules(macs)),
+        api.writeFilterMacRules(Lw003V3DataCodec.encodeMacRules(macs)),
       ])).every((r) => r);
       if (mounted) await saveWithToast(context, () async => ok);
     });

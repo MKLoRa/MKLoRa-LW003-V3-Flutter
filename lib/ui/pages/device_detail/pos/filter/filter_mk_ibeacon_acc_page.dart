@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw004pb_data_codec.dart';
-import '../../../../../../ble/lw004pb_device_session.dart';
-import '../../../../../../ble/lw004pb_param_helpers.dart';
-import '../../../../../../ble/lw004pb_protocol_named_api.dart';
+import '../../../../../../ble/lw003v3_data_codec.dart';
+import '../../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../../ble/lw003v3_param_helpers.dart';
+import '../../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../../ui/theme/device_detail_theme.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
@@ -12,7 +12,7 @@ import '../../device_detail_utils.dart';
 /// MKiBeacon&ACC filter — aligned with native FilterMKIBeaconAccActivity.
 class FilterMkIbeaconAccPage extends StatefulWidget {
   const FilterMkIbeaconAccPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<FilterMkIbeaconAccPage> createState() => _FilterMkIbeaconAccPageState();
@@ -48,18 +48,18 @@ class _FilterMkIbeaconAccPageState extends State<FilterMkIbeaconAccPage> {
         api.readFilterMkIbeaconAccMinorRange(),
       ]);
       if (!mounted) return;
-      _enable = Lw004PbParamHelpers.uint8(results[0].data) == 1;
-      _uuid.text = Lw004PbParamHelpers.bytesToHex(results[1].data);
+      _enable = Lw003V3ParamHelpers.uint8(results[0].data) == 1;
+      _uuid.text = Lw003V3ParamHelpers.bytesToHex(results[1].data);
       _majorMin.clear();
       _majorMax.clear();
       _minorMin.clear();
       _minorMax.clear();
-      final major = Lw004PbDataCodec.decodeIbeaconRange(results[2].data);
+      final major = Lw003V3DataCodec.decodeIbeaconRange(results[2].data);
       if (major != null) {
         _majorMin.text = '${major.min}';
         _majorMax.text = '${major.max}';
       }
-      final minor = Lw004PbDataCodec.decodeIbeaconRange(results[3].data);
+      final minor = Lw003V3DataCodec.decodeIbeaconRange(results[3].data);
       if (minor != null) {
         _minorMin.text = '${minor.min}';
         _minorMax.text = '${minor.max}';
@@ -70,9 +70,9 @@ class _FilterMkIbeaconAccPageState extends State<FilterMkIbeaconAccPage> {
 
   List<int> _encodeRange(String minStr, String maxStr) {
     if (minStr.isEmpty && maxStr.isEmpty) {
-      return Lw004PbDataCodec.encodeIbeaconRange(enabled: false, min: 0, max: 0);
+      return Lw003V3DataCodec.encodeIbeaconRange(enabled: false, min: 0, max: 0);
     }
-    return Lw004PbDataCodec.encodeIbeaconRange(
+    return Lw003V3DataCodec.encodeIbeaconRange(
       enabled: true,
       min: int.parse(minStr),
       max: int.parse(maxStr),
@@ -107,7 +107,7 @@ class _FilterMkIbeaconAccPageState extends State<FilterMkIbeaconAccPage> {
       final majorMaxStr = _majorMax.text.trim();
       final minorMinStr = _minorMin.text.trim();
       final minorMaxStr = _minorMax.text.trim();
-      final okUuid = await api.writeFilterMkIbeaconAccUuid(Lw004PbParamHelpers.hexToBytes(_uuid.text.trim()));
+      final okUuid = await api.writeFilterMkIbeaconAccUuid(Lw003V3ParamHelpers.hexToBytes(_uuid.text.trim()));
       final okMajor = await api.writeFilterMkIbeaconAccMajorRange(_encodeRange(majorMinStr, majorMaxStr));
       final okMinor = await api.writeFilterMkIbeaconAccMinorRange(_encodeRange(minorMinStr, minorMaxStr));
       final okEnable = await api.writeFilterMkIbeaconAccEnable([_enable ? 1 : 0]);

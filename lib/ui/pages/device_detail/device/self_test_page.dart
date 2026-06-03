@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../ble/lw004pb.dart';
+import '../../../../../ble/lw003v3.dart';
 import '../../../../../ui/theme/device_detail_theme.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
@@ -8,7 +8,7 @@ import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
 class SelfTestPage extends StatefulWidget {
   const SelfTestPage({super.key, required this.session});
 
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<SelfTestPage> createState() => _SelfTestPageState();
@@ -47,8 +47,8 @@ class _SelfTestPageState extends State<SelfTestPage> {
       ]);
       if (!mounted) return;
       setState(() {
-        _selftestStatus = Lw004PbParamHelpers.uint8(results[0].data);
-        _pcbaStatus = Lw004PbParamHelpers.uint8(results[1].data);
+        _selftestStatus = Lw003V3ParamHelpers.uint8(results[0].data);
+        _pcbaStatus = Lw003V3ParamHelpers.uint8(results[1].data);
       });
     });
   }

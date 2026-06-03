@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/ble_device_info.dart';
-import '../../ble/lw004pb.dart';
+import '../../ble/lw003v3.dart';
 import '../../ui/pages/about_page.dart';
 import '../../ui/pages/device_detail_page.dart';
 import '../../ui/theme/app_theme.dart';
@@ -139,7 +139,7 @@ class _BleScanPageState extends State<BleScanPage>
         return;
       }
       await _vm.onReturnedFromDetail(context);
-    } on Lw004PbProtocolException catch (error) {
+    } on Lw003V3ProtocolException catch (error) {
       forceHideBleLoading();
       if (!mounted) {
         return;

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw004pb_device_session.dart';
-import '../../../../../../ble/lw004pb_param_helpers.dart';
-import '../../../../../../ble/lw004pb_protocol_named_api.dart';
+import '../../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../../ble/lw003v3_param_helpers.dart';
+import '../../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/bottom_picker_dialog.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
@@ -10,7 +10,7 @@ import '../../device_detail_utils.dart';
 
 class FilterTlmPage extends StatefulWidget {
   const FilterTlmPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<FilterTlmPage> createState() => _FilterTlmPageState();
@@ -36,8 +36,8 @@ class _FilterTlmPageState extends State<FilterTlmPage> {
         api.readFilterEddystoneTlmEnable(),
       ]);
       if (!mounted) return;
-      _versionIndex = Lw004PbParamHelpers.uint8(results[0].data).clamp(0, 2);
-      _enable = Lw004PbParamHelpers.uint8(results[1].data) == 1;
+      _versionIndex = Lw003V3ParamHelpers.uint8(results[0].data).clamp(0, 2);
+      _enable = Lw003V3ParamHelpers.uint8(results[1].data) == 1;
       setState(() {});
     });
   }

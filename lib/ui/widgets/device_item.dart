@@ -14,12 +14,6 @@ class DeviceItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = device.name.isNotEmpty ? device.name : device.id.str;
-    final voltageV = device.batteryVoltageMv > 0
-        ? '${(device.batteryVoltageMv / 1000).toStringAsFixed(3)}V'
-        : 'N/AV';
-    final txPowerLabel = device.txPowerLevel == null
-        ? 'Tx Power:N/AdBm'
-        : 'Tx Power:${device.txPowerLevel}dBm';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -114,7 +108,7 @@ class DeviceItem extends StatelessWidget {
                         children: [
                           Image.asset(
                             _isLowPower
-                                ? 'assets/images/lw004pb_low_battery.png'
+                                ? 'assets/images/lw003v3_low_battery.png'
                                 : 'assets/images/ic_battery.png',
                             width: 24,
                             height: 24,
@@ -131,23 +125,7 @@ class DeviceItem extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Expanded(
-                      child: Text(
-                        txPowerLabel,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF666666),
-                        ),
-                      ),
-                    ),
-                    Text(
-                      voltageV,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF666666),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
+                    const Spacer(),
                     SizedBox(
                       width: 72,
                       child: Text(

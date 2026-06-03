@@ -16,7 +16,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'LW004PB_Flutter',
+      title: 'LW003V3_Flutter',
       theme: AppTheme.materialTheme,
       builder: AppTheme.chromeBuilder,
       home: const BleScanPage(),

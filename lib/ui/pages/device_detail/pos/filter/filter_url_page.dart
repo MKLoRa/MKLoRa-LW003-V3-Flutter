@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw004pb_device_session.dart';
-import '../../../../../../ble/lw004pb_param_helpers.dart';
-import '../../../../../../ble/lw004pb_protocol_named_api.dart';
+import '../../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../../ble/lw003v3_param_helpers.dart';
+import '../../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../../device_detail_utils.dart';
 
 class FilterUrlPage extends StatefulWidget {
   const FilterUrlPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<FilterUrlPage> createState() => _FilterUrlPageState();
@@ -33,8 +33,8 @@ class _FilterUrlPageState extends State<FilterUrlPage> {
         api.readFilterEddystoneUrl(),
       ]);
       if (!mounted) return;
-      _enable = Lw004PbParamHelpers.uint8(results[0].data) == 1;
-      _url.text = Lw004PbParamHelpers.bytesToString(results[1].data);
+      _enable = Lw003V3ParamHelpers.uint8(results[0].data) == 1;
+      _url.text = Lw003V3ParamHelpers.bytesToString(results[1].data);
       setState(() {});
     });
   }

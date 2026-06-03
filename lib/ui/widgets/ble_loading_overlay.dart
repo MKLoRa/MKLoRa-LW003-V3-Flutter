@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import '../../ble/lw004pb_ble_client.dart';
+import '../../ble/lw003v3_ble_client.dart';
 import '../pages/device_detail/device_detail_utils.dart';
 
 /// Global loading visibility controller.
@@ -99,7 +99,7 @@ Future<T> runWithBleLoading<T>(
   }
   try {
     return await task();
-  } on Lw004PbProtocolTimeoutException {
+  } on Lw003V3ProtocolTimeoutException {
     if (context.mounted) {
       showProtocolTimeoutToast(context);
     }

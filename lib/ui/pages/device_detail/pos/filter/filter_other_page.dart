@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw004pb_data_codec.dart';
-import '../../../../../../ble/lw004pb_device_session.dart';
-import '../../../../../../ble/lw004pb_param_helpers.dart';
-import '../../../../../../ble/lw004pb_protocol_named_api.dart';
+import '../../../../../../ble/lw003v3_data_codec.dart';
+import '../../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../../ble/lw003v3_param_helpers.dart';
+import '../../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../../ui/theme/device_detail_theme.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/bottom_picker_dialog.dart';
@@ -32,7 +32,7 @@ class _OtherCondition {
 
 class FilterOtherPage extends StatefulWidget {
   const FilterOtherPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<FilterOtherPage> createState() => _FilterOtherPageState();
@@ -69,9 +69,9 @@ class _FilterOtherPageState extends State<FilterOtherPage> {
         c.dispose();
       }
       _conditions.clear();
-      _enable = Lw004PbParamHelpers.uint8(results[0].data) == 1;
-      final relationship = Lw004PbParamHelpers.uint8(results[1].data);
-      for (final rule in Lw004PbDataCodec.decodeMacRules(results[2].data)) {
+      _enable = Lw003V3ParamHelpers.uint8(results[0].data) == 1;
+      final relationship = Lw003V3ParamHelpers.uint8(results[1].data);
+      for (final rule in Lw003V3DataCodec.decodeMacRules(results[2].data)) {
         final condition = _OtherCondition();
         if (rule.length >= 6) {
           final dataTypeStr = rule.substring(0, 2);
@@ -187,7 +187,7 @@ class _FilterOtherPageState extends State<FilterOtherPage> {
     await runWithBleLoading(context, () async {
       final api = widget.session.protocol;
       final ok = (await Future.wait([
-        api.writeFilterOtherRules(Lw004PbDataCodec.encodeMacRules(_encodeRules())),
+        api.writeFilterOtherRules(Lw003V3DataCodec.encodeMacRules(_encodeRules())),
         api.writeFilterOtherRelationship([_deviceRelationshipFromPicker()]),
         api.writeFilterOtherEnable([_enable ? 1 : 0]),
       ])).every((r) => r);

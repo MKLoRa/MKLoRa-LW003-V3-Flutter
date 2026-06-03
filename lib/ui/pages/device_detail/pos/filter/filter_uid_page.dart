@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw004pb_device_session.dart';
-import '../../../../../../ble/lw004pb_param_helpers.dart';
-import '../../../../../../ble/lw004pb_protocol_named_api.dart';
+import '../../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../../ble/lw003v3_param_helpers.dart';
+import '../../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../../device_detail_utils.dart';
 
 class FilterUidPage extends StatefulWidget {
   const FilterUidPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<FilterUidPage> createState() => _FilterUidPageState();
@@ -35,9 +35,9 @@ class _FilterUidPageState extends State<FilterUidPage> {
         api.readFilterEddystoneUidInstance(),
       ]);
       if (!mounted) return;
-      _enable = Lw004PbParamHelpers.uint8(results[0].data) == 1;
-      _namespace.text = Lw004PbParamHelpers.bytesToHex(results[1].data);
-      _instance.text = Lw004PbParamHelpers.bytesToHex(results[2].data);
+      _enable = Lw003V3ParamHelpers.uint8(results[0].data) == 1;
+      _namespace.text = Lw003V3ParamHelpers.bytesToHex(results[1].data);
+      _instance.text = Lw003V3ParamHelpers.bytesToHex(results[2].data);
       setState(() {});
     });
   }
@@ -57,8 +57,8 @@ class _FilterUidPageState extends State<FilterUidPage> {
     await runWithBleLoading(context, () async {
       final api = widget.session.protocol;
       final ok = (await Future.wait([
-        api.writeFilterEddystoneUidNamespace(Lw004PbParamHelpers.hexToBytes(_namespace.text.trim())),
-        api.writeFilterEddystoneUidInstance(Lw004PbParamHelpers.hexToBytes(_instance.text.trim())),
+        api.writeFilterEddystoneUidNamespace(Lw003V3ParamHelpers.hexToBytes(_namespace.text.trim())),
+        api.writeFilterEddystoneUidInstance(Lw003V3ParamHelpers.hexToBytes(_instance.text.trim())),
         api.writeFilterEddystoneUidEnable([_enable ? 1 : 0]),
       ])).every((r) => r);
       if (mounted) await saveWithToast(context, () async => ok);

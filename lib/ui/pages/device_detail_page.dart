@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../ble/lw004pb.dart';
-import '../../dfu/lw004pb_dfu_coordinator.dart';
+import '../../ble/lw003v3.dart';
+import '../../dfu/lw003v3_dfu_coordinator.dart';
 import '../../ui/theme/device_detail_theme.dart';
 import '../../ui/widgets/ble_loading_overlay.dart';
 import '../../ui/widgets/common_confirm_dialog.dart';
@@ -11,6 +11,7 @@ import '../../viewmodels/ble_scan_view_model.dart';
 import 'device_detail/tabs/device_tab.dart';
 import 'device_detail/tabs/general_tab.dart';
 import 'device_detail/tabs/lora_tab.dart';
+import 'device_detail/tabs/scanner_tab.dart';
 
 class DeviceDetailPage extends StatefulWidget {
   const DeviceDetailPage({
@@ -19,7 +20,7 @@ class DeviceDetailPage extends StatefulWidget {
     this.onInitialLoadComplete,
   });
 
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
   final VoidCallback? onInitialLoadComplete;
 
   @override
@@ -28,13 +29,13 @@ class DeviceDetailPage extends StatefulWidget {
 
 class _DeviceDetailPageState extends State<DeviceDetailPage> {
   int _tabIndex = 0;
-  StreamSubscription<Lw004PbDisconnectEvent>? _disconnectSub;
+  StreamSubscription<Lw003V3DisconnectEvent>? _disconnectSub;
   var _disconnectDialogShown = false;
   var _manualBackInProgress = false;
   Future<bool> Function()? _generalSave;
   Future<bool> Function()? _deviceSave;
   final _loraTabKey = GlobalKey<LoRaTabState>();
-  final _positionTabKey = GlobalKey<PositionTabState>();
+  final _scannerTabKey = GlobalKey<ScannerTabState>();
   final _generalTabKey = GlobalKey<GeneralTabState>();
   final _deviceTabKey = GlobalKey<DeviceTabState>();
 
@@ -74,7 +75,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
       case 0:
         await _loraTabKey.currentState?.load(showOverlay: showOverlay);
       case 1:
-        await _positionTabKey.currentState?.load(showOverlay: showOverlay);
+        await _scannerTabKey.currentState?.load(showOverlay: showOverlay);
       case 2:
         await _generalTabKey.currentState?.load(showOverlay: showOverlay);
       case 3:
@@ -82,9 +83,9 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     }
   }
 
-  Future<void> _onDisconnect(Lw004PbDisconnectEvent event) async {
+  Future<void> _onDisconnect(Lw003V3DisconnectEvent event) async {
     if (_manualBackInProgress ||
-        Lw004PbDfuCoordinator.isUpgrading ||
+        Lw003V3DfuCoordinator.isUpgrading ||
         _disconnectDialogShown ||
         !mounted) {
       return;
@@ -144,7 +145,13 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
   }
 
   Future<void> _onSave() async {
-    final save = _tabIndex == 2 ? _generalSave : _tabIndex == 3 ? _deviceSave : null;
+    final save = _tabIndex == 1
+        ? () => _scannerTabKey.currentState?.save() ?? Future.value(false)
+        : _tabIndex == 2
+            ? _generalSave
+            : _tabIndex == 3
+                ? _deviceSave
+                : null;
     if (save == null) return;
     await runWithBleLoading(context, () async {
       final ok = await save();
@@ -171,7 +178,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
       case 0:
         return 'LoRa';
       case 1:
-        return 'Positioning Strategy';
+        return 'Scanner Settings';
       case 2:
         return 'General Settings';
       case 3:
@@ -181,7 +188,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     }
   }
 
-  bool get _showSave => _tabIndex == 2 || _tabIndex == 3;
+  bool get _showSave => _tabIndex == 1 || _tabIndex == 2 || _tabIndex == 3;
 
   @override
   void dispose() {
@@ -232,7 +239,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
           index: _tabIndex,
           children: [
             LoRaTab(key: _loraTabKey, session: widget.session),
-            PositionTab(key: _positionTabKey, session: widget.session),
+            ScannerTab(key: _scannerTabKey, session: widget.session),
             GeneralTab(
               key: _generalTabKey,
               session: widget.session,
@@ -258,7 +265,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
               onTap: _onTabChanged,
               items: const [
                 BottomNavigationBarItem(icon: Icon(Icons.wifi), label: 'LoRa'),
-                BottomNavigationBarItem(icon: Icon(Icons.place), label: 'Position'),
+                BottomNavigationBarItem(icon: Icon(Icons.bluetooth_searching), label: 'Scanner'),
                 BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'General'),
                 BottomNavigationBarItem(icon: Icon(Icons.devices), label: 'Device'),
               ],

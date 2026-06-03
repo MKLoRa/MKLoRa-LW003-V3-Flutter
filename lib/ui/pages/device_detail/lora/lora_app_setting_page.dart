@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../ble/lw004pb.dart';
+import '../../../../../ble/lw003v3.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../device_detail_utils.dart';
 
 class LoRaAppSettingPage extends StatefulWidget {
   const LoRaAppSettingPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
   @override
   State<LoRaAppSettingPage> createState() => _LoRaAppSettingPageState();
 }
@@ -28,8 +28,8 @@ class _LoRaAppSettingPageState extends State<LoRaAppSettingPage> {
       final sync = await api.readLoraTimeSyncInterval();
       final network = await api.readLoraNetworkCheckInterval();
       if (!mounted) return;
-      _syncInterval.text = Lw004PbParamHelpers.uint8(sync.data).toString();
-      _networkCheck.text = Lw004PbParamHelpers.uint8(network.data).toString();
+      _syncInterval.text = Lw003V3ParamHelpers.uint8(sync.data).toString();
+      _networkCheck.text = Lw003V3ParamHelpers.uint8(network.data).toString();
     });
   }
 

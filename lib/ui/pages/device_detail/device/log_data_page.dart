@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../../ble/lw004pb_debug_log_file.dart';
-import '../../../../../ble/lw004pb_device_session.dart';
+import '../../../../../ble/lw003v3_debug_log_file.dart';
+import '../../../../../ble/lw003v3_device_session.dart';
 import '../../../../../ui/theme/device_detail_theme.dart';
 import '../../../../../ui/widgets/common_confirm_dialog.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
@@ -13,7 +13,7 @@ import '../../../../../viewmodels/ble_scan_view_model.dart';
 class LogDataPage extends StatefulWidget {
   const LogDataPage({super.key, required this.session, required this.deviceMac});
 
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
   final String deviceMac;
 
   @override
@@ -26,7 +26,7 @@ class _LogDataPageState extends State<LogDataPage> {
   var _syncing = false;
   var _selectedCount = 0;
   String? _syncTime;
-  List<Lw004PbDebugLogEntry> _logs = [];
+  List<Lw003V3DebugLogEntry> _logs = [];
 
   @override
   void initState() {
@@ -35,7 +35,7 @@ class _LogDataPageState extends State<LogDataPage> {
   }
 
   Future<void> _loadLogs() async {
-    final logs = await Lw004PbDebugLogFile.listLogs(widget.deviceMac);
+    final logs = await Lw003V3DebugLogFile.listLogs(widget.deviceMac);
     if (!mounted) return;
     setState(() {
       _logs = logs;
@@ -45,7 +45,7 @@ class _LogDataPageState extends State<LogDataPage> {
 
   Future<void> _toggleSync() async {
     if (!_syncing) {
-      if (_logs.length >= Lw004PbDebugLogFile.maxFiles) {
+      if (_logs.length >= Lw003V3DebugLogFile.maxFiles) {
         if (!mounted) return;
         await showCommonConfirmDialog(
           context: context,
@@ -58,7 +58,7 @@ class _LogDataPageState extends State<LogDataPage> {
         return;
       }
       _buffer.clear();
-      _syncTime = Lw004PbDebugLogFile.syncTimestamp(DateTime.now());
+      _syncTime = Lw003V3DebugLogFile.syncTimestamp(DateTime.now());
       await widget.session.client.enableLogNotify();
       _logSub = widget.session.client.logNotifyEvents.listen((chunk) {
         _buffer.write(chunk);
@@ -88,7 +88,7 @@ class _LogDataPageState extends State<LogDataPage> {
 
     final syncTime = _syncTime;
     if (syncTime == null) return;
-    await Lw004PbDebugLogFile.writeLog(widget.deviceMac, syncTime, _buffer.toString());
+    await Lw003V3DebugLogFile.writeLog(widget.deviceMac, syncTime, _buffer.toString());
     await _loadLogs();
   }
 
@@ -101,7 +101,7 @@ class _LogDataPageState extends State<LogDataPage> {
       actionColor: BleScanViewModel.titleBarColor,
     );
     if (!ok) return;
-    await Lw004PbDebugLogFile.deleteLogs(_logs);
+    await Lw003V3DebugLogFile.deleteLogs(_logs);
     await _loadLogs();
   }
 

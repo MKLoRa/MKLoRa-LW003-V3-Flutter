@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw004pb_device_session.dart';
-import '../../../../../../ble/lw004pb_protocol_named_api.dart';
+import '../../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../../device_detail_utils.dart';
@@ -16,7 +16,7 @@ import 'filter_url_page.dart';
 /// Filter by Raw Data — aligned with native FilterRawDataSwitchActivity (9-byte 0x5C).
 class FilterRawDataPage extends StatefulWidget {
   const FilterRawDataPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<FilterRawDataPage> createState() => _FilterRawDataPageState();

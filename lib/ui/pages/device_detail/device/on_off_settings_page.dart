@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../ble/lw004pb_device_session.dart';
-import '../../../../../ble/lw004pb_param_helpers.dart';
-import '../../../../../ble/lw004pb_protocol_named_api.dart';
+import '../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../ble/lw003v3_param_helpers.dart';
+import '../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/common_confirm_dialog.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
@@ -11,7 +11,7 @@ import '../device_detail_utils.dart';
 
 class OnOffSettingsPage extends StatefulWidget {
   const OnOffSettingsPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<OnOffSettingsPage> createState() => _OnOffSettingsPageState();
@@ -34,8 +34,8 @@ class _OnOffSettingsPageState extends State<OnOffSettingsPage> {
       final offByButton = await api.readOffByButton();
       if (!mounted) return;
       setState(() {
-        _shutdownPayload = Lw004PbParamHelpers.uint8(shutdown.data) == 1;
-        _offByButton = Lw004PbParamHelpers.uint8(offByButton.data) == 1;
+        _shutdownPayload = Lw003V3ParamHelpers.uint8(shutdown.data) == 1;
+        _offByButton = Lw003V3ParamHelpers.uint8(offByButton.data) == 1;
       });
     });
   }

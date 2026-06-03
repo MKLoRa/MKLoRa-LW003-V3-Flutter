@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../ble/lw004pb_ble_client.dart';
+import '../../../ble/lw003v3_ble_client.dart';
 
 Future<void> pushDetailPage(BuildContext context, Widget page) {
   return Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -22,7 +22,7 @@ void showProtocolResultToast(BuildContext context, {required bool ok}) {
 void showProtocolTimeoutToast(BuildContext context) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text(Lw004PbProtocolTimeoutException.userMessage)),
+    const SnackBar(content: Text(Lw003V3ProtocolTimeoutException.userMessage)),
   );
 }
 

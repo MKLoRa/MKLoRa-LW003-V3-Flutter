@@ -13,10 +13,11 @@ class BleDeviceInfo {
   final int rssi;
   final int? txPowerLevel;
   final int deviceType;
-  final int workMode;
   final int batteryPercent;
   final int batteryVoltageMv;
   final bool passwordEnabled;
+  final String temperature;
+  final String humidity;
   final List<int> rawManufacturerData;
   final int lastScanMs;
   final int scanIntervalMs;
@@ -28,16 +29,17 @@ class BleDeviceInfo {
     required this.rssi,
     required this.txPowerLevel,
     required this.deviceType,
-    required this.workMode,
     required this.batteryPercent,
     required this.batteryVoltageMv,
     required this.passwordEnabled,
+    required this.temperature,
+    required this.humidity,
     required this.rawManufacturerData,
     this.lastScanMs = 0,
     this.scanIntervalMs = 0,
   });
 
-  /// MAC from scan-response manufacturer data (6 bytes), not [id] / CoreBluetooth UUID.
+  /// MAC from scan-response manufacturer data (6 bytes at offset 9), not [id].
   String get advMacAddress =>
       macAddress.isNotEmpty ? macAddress : macFromManufacturerData(rawManufacturerData);
 
@@ -51,10 +53,11 @@ class BleDeviceInfo {
     int? rssi,
     int? txPowerLevel,
     int? deviceType,
-    int? workMode,
     int? batteryPercent,
     int? batteryVoltageMv,
     bool? passwordEnabled,
+    String? temperature,
+    String? humidity,
     List<int>? rawManufacturerData,
     int? lastScanMs,
     int? scanIntervalMs,
@@ -66,23 +69,24 @@ class BleDeviceInfo {
       rssi: rssi ?? this.rssi,
       txPowerLevel: txPowerLevel ?? this.txPowerLevel,
       deviceType: deviceType ?? this.deviceType,
-      workMode: workMode ?? this.workMode,
       batteryPercent: batteryPercent ?? this.batteryPercent,
       batteryVoltageMv: batteryVoltageMv ?? this.batteryVoltageMv,
       passwordEnabled: passwordEnabled ?? this.passwordEnabled,
+      temperature: temperature ?? this.temperature,
+      humidity: humidity ?? this.humidity,
       rawManufacturerData: rawManufacturerData ?? this.rawManufacturerData,
       lastScanMs: lastScanMs ?? this.lastScanMs,
       scanIntervalMs: scanIntervalMs ?? this.scanIntervalMs,
     );
   }
 
-  static bool _isLw004AdvUuid(Guid uuid) {
-    return uuid.toString().toLowerCase().contains('aa07');
+  static bool _isLw003AdvUuid(Guid uuid) {
+    return uuid.toString().toLowerCase().contains('aa0a');
   }
 
   static int? _deviceTypeFromServiceData(AdvertisementData adv) {
     for (final entry in adv.serviceData.entries) {
-      if (_isLw004AdvUuid(entry.key) && entry.value.isNotEmpty) {
+      if (_isLw003AdvUuid(entry.key) && entry.value.isNotEmpty) {
         return entry.value[0] & 0xFF;
       }
     }
@@ -94,22 +98,45 @@ class BleDeviceInfo {
       return null;
     }
     final data = adv.manufacturerData.values.first;
-    if (data.length < 11) {
+    if (data.length != 15) {
       return null;
     }
     return data;
   }
 
-  /// Parses the 6-byte MAC from manufacturer specific data (scan response).
-  /// Layout (13 bytes, company ID excluded): MAC[0..5], TxPower[6], Battery[7], Voltage[8..9], Verify[10], ...
+  /// 15-byte manufacturer data (company ID excluded), MAC at bytes 9..14.
   static String macFromManufacturerData(List<int> data) {
-    if (data.length < 6) {
+    if (data.length < 15) {
       return '';
     }
     return data
-        .sublist(0, 6)
+        .sublist(9, 15)
         .map((b) => (b & 0xFF).toRadixString(16).padLeft(2, '0').toUpperCase())
         .join(':');
+  }
+
+  static int _int16(List<int> bytes) {
+    if (bytes.length < 2) return 0;
+    return ((bytes[0] & 0xFF) << 8) | (bytes[1] & 0xFF);
+  }
+
+  static int _int16Signed(List<int> bytes) {
+    final value = _int16(bytes);
+    if (value >= 0x8000) {
+      return value - 0x10000;
+    }
+    return value;
+  }
+
+  static String _formatSensorValue(List<int> bytes, {required bool signed}) {
+    if (bytes.length < 2) {
+      return '';
+    }
+    final raw = signed ? _int16Signed(bytes) : _int16(bytes);
+    if (raw == 0xFFFF) {
+      return '';
+    }
+    return (raw * 0.01).toStringAsFixed(2);
   }
 
   static BleDeviceInfo? fromScanResult(ScanResult result) {
@@ -124,13 +151,12 @@ class BleDeviceInfo {
       return null;
     }
 
-    final txPower = mfg.length > 6 ? mfg[6] : adv.txPowerLevel;
-    final batteryPercent = mfg.length > 7 ? mfg[7] & 0xFF : 0;
-    final batteryVoltageMv = mfg.length > 9
-        ? ((mfg[8] & 0xFF) << 8) | (mfg[9] & 0xFF)
-        : 0;
-    final passwordEnabled = mfg.length > 10 ? mfg[10] == 1 : false;
-    final workMode = mfg.length > 11 ? mfg[11] & 0xFF : 0;
+    final txPower = mfg[0];
+    final batteryPercent = mfg[1] & 0xFF;
+    final batteryVoltageMv = _int16(mfg.sublist(2, 4));
+    final passwordEnabled = mfg.length > 4 ? mfg[4] == 1 : false;
+    final temp = _formatSensorValue(mfg.sublist(5, 7), signed: true);
+    final humidity = _formatSensorValue(mfg.sublist(7, 9), signed: false);
 
     return BleDeviceInfo(
       id: result.device.remoteId,
@@ -139,10 +165,11 @@ class BleDeviceInfo {
       rssi: result.rssi,
       txPowerLevel: txPower,
       deviceType: deviceType,
-      workMode: workMode,
       batteryPercent: batteryPercent,
       batteryVoltageMv: batteryVoltageMv,
       passwordEnabled: passwordEnabled,
+      temperature: temp,
+      humidity: humidity,
       rawManufacturerData: mfg,
     );
   }

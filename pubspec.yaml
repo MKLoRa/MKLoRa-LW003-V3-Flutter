@@ -1,5 +1,5 @@
 name: lw003v3_flutter
-description: "LW004PB Flutter application."
+description: "LW003-B V3 Flutter application."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -43,6 +43,7 @@ dependencies:
   path_provider: ^2.1.5
   share_plus: ^12.0.1
   url_launcher: ^6.3.2
+  webview_flutter: ^4.13.0
 
 dev_dependencies:
   flutter_test:
@@ -70,10 +71,11 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/lw004pb_ic_logo.png
+    - assets/images/lw003v3_ic_logo.png
     - assets/images/ic_about_bg.png
     - assets/images/ic_battery.png
-    - assets/images/lw004pb_low_battery.png
+    - assets/decoder/decoder.html
+    - assets/decoder/LW003-B_V3_Decoder_TTN.js
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../../../ble/lw004pb.dart';
+import '../../../../../../ble/lw003v3.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../../device_detail_utils.dart';
 
 class FilterAdvNamePage extends StatefulWidget {
   const FilterAdvNamePage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
   @override
   State<FilterAdvNamePage> createState() => _FilterAdvNamePageState();
 }
@@ -33,9 +33,9 @@ class _FilterAdvNamePageState extends State<FilterAdvNamePage> {
       if (!mounted) return;
       for (final c in _names) { c.dispose(); }
       _names.clear();
-      _precise = Lw004PbParamHelpers.uint8(precise.data) == 1;
-      _reverse = Lw004PbParamHelpers.uint8(reverse.data) == 1;
-      for (final name in Lw004PbDataCodec.decodeNameRules(rules.data)) {
+      _precise = Lw003V3ParamHelpers.uint8(precise.data) == 1;
+      _reverse = Lw003V3ParamHelpers.uint8(reverse.data) == 1;
+      for (final name in Lw003V3DataCodec.decodeNameRules(rules.data)) {
         _names.add(TextEditingController(text: name));
       }
       setState(() {});
@@ -76,7 +76,7 @@ class _FilterAdvNamePageState extends State<FilterAdvNamePage> {
       final names = _names.map((c) => c.text.trim()).toList();
       final okPrecise = await api.writeFilterNamePrecise([_precise ? 1 : 0]);
       final okReverse = await api.writeFilterNameReverse([_reverse ? 1 : 0]);
-      final okRules = await api.writeFilterNameRules(Lw004PbDataCodec.encodeNameRules(names));
+      final okRules = await api.writeFilterNameRules(Lw003V3DataCodec.encodeNameRules(names));
       if (mounted) await saveWithToast(context, () async => okPrecise && okReverse && okRules);
     });
   }

@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../ble/lw004pb.dart';
+import '../../../../../ble/lw003v3.dart';
 import '../../../../../ui/theme/device_detail_theme.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../lora/lora_app_setting_page.dart';
 import '../lora/lora_conn_setting_page.dart';
-import '../pos/pos_ble_fix_page.dart';
-import '../pos/pos_gps_l76c_fix_page.dart';
+import '../lora/message_type_page.dart';
+import '../lora/multicast_group_page.dart';
 
 class LoRaTab extends StatefulWidget {
   const LoRaTab({super.key, required this.session});
 
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<LoRaTab> createState() => LoRaTabState();
@@ -33,14 +33,14 @@ class LoRaTabState extends State<LoRaTab> {
         final status = await api.readLoraNetworkStatus();
         if (!mounted) return;
         setState(() {
-          _status = Lw004PbParamHelpers.uint8(status.data) == 1 ? 'Connected' : 'Connecting';
-          final regionIndex = Lw004PbParamHelpers.uint8(region.data);
-          final modeIndex = Lw004PbParamHelpers.uint8(mode.data) - 1;
-          final regionLabel = regionIndex >= 0 && regionIndex < Lw004PbOptionLists.loraRegions.length
-              ? Lw004PbOptionLists.loraRegions[regionIndex]
+          _status = Lw003V3ParamHelpers.uint8(status.data) == 1 ? 'Connected' : 'Connecting';
+          final regionIndex = Lw003V3ParamHelpers.uint8(region.data);
+          final modeIndex = Lw003V3ParamHelpers.uint8(mode.data) - 1;
+          final regionLabel = regionIndex >= 0 && regionIndex < Lw003V3OptionLists.loraRegions.length
+              ? Lw003V3OptionLists.loraRegions[regionIndex]
               : 'EU868';
-          final modeLabel = modeIndex >= 0 && modeIndex < Lw004PbOptionLists.loraUploadMode.length
-              ? Lw004PbOptionLists.loraUploadMode[modeIndex]
+          final modeLabel = modeIndex >= 0 && modeIndex < Lw003V3OptionLists.loraUploadMode.length
+              ? Lw003V3OptionLists.loraUploadMode[modeIndex]
               : 'OTAA';
           _summary = '$modeLabel/$regionLabel/ClassA';
         });
@@ -93,44 +93,22 @@ class LoRaTabState extends State<LoRaTab> {
             ),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class PositionTab extends StatefulWidget {
-  const PositionTab({super.key, required this.session});
-
-  final Lw004PbDeviceSession session;
-
-  @override
-  State<PositionTab> createState() => PositionTabState();
-}
-
-class PositionTabState extends State<PositionTab> {
-  Future<void> load({bool showOverlay = true}) async {}
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(10),
-      children: [
         SettingsCard(
           child: SettingsNavRow(
-            title: 'Bluetooth Fix',
+            title: 'Message Type',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => PosBleFixPage(session: widget.session),
+                builder: (_) => MessageTypePage(session: widget.session),
               ),
             ),
           ),
         ),
         SettingsCard(
           child: SettingsNavRow(
-            title: 'GPS Fix',
+            title: 'Multicast Group',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => PosGpsL76CFixPage(session: widget.session),
+                builder: (_) => MulticastGroupPage(session: widget.session),
               ),
             ),
           ),
@@ -139,3 +117,4 @@ class PositionTabState extends State<PositionTab> {
     );
   }
 }
+

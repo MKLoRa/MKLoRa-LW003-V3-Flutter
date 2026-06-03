@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../ble/lw004pb.dart';
+import '../../../../../ble/lw003v3.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/device_detail/bottom_picker_dialog.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
@@ -8,14 +8,14 @@ import '../device_detail_utils.dart';
 
 class LoRaConnSettingPage extends StatefulWidget {
   const LoRaConnSettingPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<LoRaConnSettingPage> createState() => _LoRaConnSettingPageState();
 }
 
 class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
-  final _state = Lw004PbLoraConnState();
+  final _state = Lw003V3LoraConnState();
   final _devEui = TextEditingController();
   final _appEui = TextEditingController();
   final _appKey = TextEditingController();
@@ -27,8 +27,6 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
 
   int _modeIndex = 1;
   int _regionPicker = 2;
-  int _messageTypeIndex = 0;
-  int _maxRetransmission = 3;
   bool _advanced = false;
   bool _adr = true;
   bool _dutyCycle = false;
@@ -57,40 +55,36 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
         api.readLoraAdrAckLimit(),
         api.readLoraAdrAckDelay(),
         api.readLoraUplinkStrategy(),
-        api.readLoraMessageType(),
-        api.readLoraMaxRetransmissionTimes(),
       ]);
       if (!mounted) return;
-      final mode = Lw004PbParamHelpers.uint8(results[0].data);
+      final mode = Lw003V3ParamHelpers.uint8(results[0].data);
       _modeIndex = (mode - 1).clamp(0, 1);
-      _devEui.text = Lw004PbParamHelpers.bytesToHex(results[1].data);
-      _appEui.text = Lw004PbParamHelpers.bytesToHex(results[2].data);
-      _appKey.text = Lw004PbParamHelpers.bytesToHex(results[3].data);
-      _devAddr.text = Lw004PbParamHelpers.bytesToHex(results[4].data);
-      _appSkey.text = Lw004PbParamHelpers.bytesToHex(results[5].data);
-      _nwkSkey.text = Lw004PbParamHelpers.bytesToHex(results[6].data);
-      final region = Lw004PbParamHelpers.uint8(results[7].data);
-      _regionPicker = Lw004PbLoraConnHelpers.pickerFromRegion(region);
-      Lw004PbLoraConnHelpers.applyRegion(_state, region);
+      _devEui.text = Lw003V3ParamHelpers.bytesToHex(results[1].data);
+      _appEui.text = Lw003V3ParamHelpers.bytesToHex(results[2].data);
+      _appKey.text = Lw003V3ParamHelpers.bytesToHex(results[3].data);
+      _devAddr.text = Lw003V3ParamHelpers.bytesToHex(results[4].data);
+      _appSkey.text = Lw003V3ParamHelpers.bytesToHex(results[5].data);
+      _nwkSkey.text = Lw003V3ParamHelpers.bytesToHex(results[6].data);
+      final region = Lw003V3ParamHelpers.uint8(results[7].data);
+      _regionPicker = Lw003V3LoraConnHelpers.pickerFromRegion(region);
+      Lw003V3LoraConnHelpers.applyRegion(_state, region);
       final ch = results[8].data;
       if (ch.length >= 2) {
         _state.ch1 = ch[0];
         _state.ch2 = ch[1];
       }
-      _dutyCycle = Lw004PbParamHelpers.uint8(results[9].data) == 1;
-      _state.dr = Lw004PbParamHelpers.uint8(results[10].data);
-      _adrAckLimit.text = Lw004PbParamHelpers.uint8(results[11].data).toString();
-      _adrAckDelay.text = Lw004PbParamHelpers.uint8(results[12].data).toString();
+      _dutyCycle = Lw003V3ParamHelpers.uint8(results[9].data) == 1;
+      _state.dr = Lw003V3ParamHelpers.uint8(results[10].data);
+      _adrAckLimit.text = Lw003V3ParamHelpers.uint8(results[11].data).toString();
+      _adrAckDelay.text = Lw003V3ParamHelpers.uint8(results[12].data).toString();
       final strategy = results[13].data;
       if (strategy.isNotEmpty) {
-        _adr = Lw004PbParamHelpers.uint8(strategy) == 1;
+        _adr = Lw003V3ParamHelpers.uint8(strategy) == 1;
         if (strategy.length >= 4) {
           _state.dr1 = strategy[2];
           _state.dr2 = strategy[3];
         }
       }
-      _messageTypeIndex = Lw004PbParamHelpers.uint8(results[14].data).clamp(0, 1);
-      _maxRetransmission = Lw004PbParamHelpers.uint8(results[15].data).clamp(1, 8);
       setState(() {});
     });
   }
@@ -98,7 +92,7 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
   Future<void> _pickMode() async {
     final index = await showBottomPicker(
       context: context,
-      options: Lw004PbOptionLists.loraUploadMode,
+      options: Lw003V3OptionLists.loraUploadMode,
       selectedIndex: _modeIndex,
     );
     if (index != null) setState(() => _modeIndex = index);
@@ -107,20 +101,20 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
   Future<void> _pickRegion() async {
     final index = await showBottomPicker(
       context: context,
-      options: Lw004PbOptionLists.loraRegions,
+      options: Lw003V3OptionLists.loraRegions,
       selectedIndex: _regionPicker,
     );
     if (index == null) return;
-    final region = Lw004PbLoraConnHelpers.regionFromPicker(index);
+    final region = Lw003V3LoraConnHelpers.regionFromPicker(index);
     setState(() {
       _regionPicker = index;
       _adr = true;
-      Lw004PbLoraConnHelpers.applyRegion(_state, region, resetValues: true);
+      Lw003V3LoraConnHelpers.applyRegion(_state, region, resetValues: true);
     });
   }
 
   Future<void> _pickCh1() async {
-    final options = Lw004PbLoraConnHelpers.chOptions(_state);
+    final options = Lw003V3LoraConnHelpers.chOptions(_state);
     final index = await showBottomPicker(context: context, options: options, selectedIndex: _state.ch1);
     if (index == null) return;
     setState(() {
@@ -137,7 +131,7 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
   }
 
   Future<void> _pickDr() async {
-    final options = Lw004PbLoraConnHelpers.drOptions(_state);
+    final options = Lw003V3LoraConnHelpers.drOptions(_state);
     final selected = _state.dr - _state.minDr;
     final index = await showBottomPicker(context: context, options: options, selectedIndex: selected.clamp(0, options.length - 1));
     if (index == null) return;
@@ -145,7 +139,7 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
   }
 
   Future<void> _pickDr1() async {
-    final options = Lw004PbLoraConnHelpers.drOptions(_state);
+    final options = Lw003V3LoraConnHelpers.drOptions(_state);
     final selected = _state.dr1 - _state.minDr;
     final index = await showBottomPicker(context: context, options: options, selectedIndex: selected.clamp(0, options.length - 1));
     if (index == null) return;
@@ -160,25 +154,6 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
     final index = await showBottomPicker(context: context, options: options, selectedIndex: _state.dr2 - _state.dr1);
     if (index == null) return;
     setState(() => _state.dr2 = _state.dr1 + index);
-  }
-
-  Future<void> _pickMessageType() async {
-    final index = await showBottomPicker(
-      context: context,
-      options: Lw004PbOptionLists.payloadTypes,
-      selectedIndex: _messageTypeIndex,
-    );
-    if (index != null) setState(() => _messageTypeIndex = index);
-  }
-
-  Future<void> _pickMaxRetransmission() async {
-    final options = List.generate(8, (i) => '${i + 1}');
-    final index = await showBottomPicker(
-      context: context,
-      options: options,
-      selectedIndex: _maxRetransmission - 1,
-    );
-    if (index != null) setState(() => _maxRetransmission = index + 1);
   }
 
   bool _validate() {
@@ -201,33 +176,30 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
       final api = widget.session.protocol;
       final region = _state.region;
       final writes = <Future<bool>>[
-        api.writeLoraDevEui(Lw004PbParamHelpers.hexToBytes(_devEui.text)),
-        api.writeLoraAppEui(Lw004PbParamHelpers.hexToBytes(_appEui.text)),
+        api.writeLoraDevEui(Lw003V3ParamHelpers.hexToBytes(_devEui.text)),
+        api.writeLoraAppEui(Lw003V3ParamHelpers.hexToBytes(_appEui.text)),
         if (_modeIndex == 0) ...[
-          api.writeLoraDevAddr(Lw004PbParamHelpers.hexToBytes(_devAddr.text)),
-          api.writeLoraAppSkey(Lw004PbParamHelpers.hexToBytes(_appSkey.text)),
-          api.writeLoraNwkSkey(Lw004PbParamHelpers.hexToBytes(_nwkSkey.text)),
+          api.writeLoraDevAddr(Lw003V3ParamHelpers.hexToBytes(_devAddr.text)),
+          api.writeLoraAppSkey(Lw003V3ParamHelpers.hexToBytes(_appSkey.text)),
+          api.writeLoraNwkSkey(Lw003V3ParamHelpers.hexToBytes(_nwkSkey.text)),
         ] else
-          api.writeLoraAppKey(Lw004PbParamHelpers.hexToBytes(_appKey.text)),
+          api.writeLoraAppKey(Lw003V3ParamHelpers.hexToBytes(_appKey.text)),
         api.writeLoraMode([_modeIndex + 1]),
-        api.writeLoraMessageType([_messageTypeIndex]),
-        if (_messageTypeIndex == 1)
-          api.writeLoraMaxRetransmissionTimes([_maxRetransmission]),
         api.writeLoraRegion([region]),
       ];
-      if (Lw004PbLoraConnHelpers.shouldWriteCh(region)) {
+      if (Lw003V3LoraConnHelpers.shouldWriteCh(region)) {
         writes.add(api.writeLoraCh([_state.ch1, _state.ch2]));
       }
-      if (Lw004PbLoraConnHelpers.shouldWriteDutyCycle(region)) {
+      if (Lw003V3LoraConnHelpers.shouldWriteDutyCycle(region)) {
         writes.add(api.writeLoraDutycycle([_dutyCycle ? 1 : 0]));
       }
-      if (Lw004PbLoraConnHelpers.shouldWriteDr(region)) {
+      if (Lw003V3LoraConnHelpers.shouldWriteDr(region)) {
         writes.add(api.writeLoraDr([_state.dr]));
       }
       writes.addAll([
         api.writeLoraAdrAckLimit([int.parse(_adrAckLimit.text)]),
         api.writeLoraAdrAckDelay([int.parse(_adrAckDelay.text)]),
-        api.writeLoraUplinkStrategy(Lw004PbDataCodec.encodeLoraUplinkStrategy(adr: _adr, dr1: _state.dr1, dr2: _state.dr2)),
+        api.writeLoraUplinkStrategy(Lw003V3DataCodec.encodeLoraUplinkStrategy(adr: _adr, dr1: _state.dr1, dr2: _state.dr2)),
       ]);
       final ok = (await Future.wait(writes)).every((r) => r);
       if (ok) await api.writeRebootEmpty();
@@ -257,7 +229,7 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
       body: ListView(
         padding: const EdgeInsets.all(10),
         children: [
-          SettingsCard(child: SettingsLabelRow(label: 'LoRaWAN Mode', child: BlueValueButton(text: Lw004PbOptionLists.loraUploadMode[_modeIndex], onTap: _pickMode))),
+          SettingsCard(child: SettingsLabelRow(label: 'LoRaWAN Mode', child: BlueValueButton(text: Lw003V3OptionLists.loraUploadMode[_modeIndex], onTap: _pickMode))),
           SettingsCard(child: SettingsLabelRow(label: 'DevEUI', child: Expanded(child: SettingsHexField(controller: _devEui, hint: '16 hex chars', maxLength: 16)))),
           SettingsCard(child: SettingsLabelRow(label: 'AppEUI', child: Expanded(child: SettingsHexField(controller: _appEui, hint: '16 hex chars', maxLength: 16)))),
           if (_modeIndex == 0) ...[
@@ -266,27 +238,7 @@ class _LoRaConnSettingPageState extends State<LoRaConnSettingPage> {
             SettingsCard(child: SettingsLabelRow(label: 'NwkSKey', child: Expanded(child: SettingsHexField(controller: _nwkSkey, hint: '32 hex chars', maxLength: 32)))),
           ] else
             SettingsCard(child: SettingsLabelRow(label: 'AppKey', child: Expanded(child: SettingsHexField(controller: _appKey, hint: '32 hex chars', maxLength: 32)))),
-          SettingsCard(child: SettingsLabelRow(label: 'Region/Subnet', child: BlueValueButton(text: Lw004PbOptionLists.loraRegions[_regionPicker], onTap: _pickRegion))),
-          SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Message Type',
-              child: BlueValueButton(
-                text: Lw004PbOptionLists.payloadTypes[_messageTypeIndex],
-                minWidth: 110,
-                onTap: _pickMessageType,
-              ),
-            ),
-          ),
-          if (_messageTypeIndex == 1)
-            SettingsCard(
-              child: SettingsLabelRow(
-                label: 'Max retransmission times',
-                child: BlueValueButton(
-                  text: '$_maxRetransmission',
-                  onTap: _pickMaxRetransmission,
-                ),
-              ),
-            ),
+          SettingsCard(child: SettingsLabelRow(label: 'Region/Subnet', child: BlueValueButton(text: Lw003V3OptionLists.loraRegions[_regionPicker], onTap: _pickRegion))),
           SettingsCard(child: SettingsSwitchRow(label: 'Advanced Setting(Optional)', value: _advanced, onChanged: (v) => setState(() => _advanced = v))),
           if (_advanced) ...[
             if (_state.showCh) ...[

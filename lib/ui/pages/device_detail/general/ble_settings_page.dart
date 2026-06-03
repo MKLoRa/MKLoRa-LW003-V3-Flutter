@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:lw003v3_flutter/ble/lw004pb_device_session.dart';
-import 'package:lw003v3_flutter/ble/lw004pb_option_lists.dart';
-import 'package:lw003v3_flutter/ble/lw004pb_param_helpers.dart';
-import 'package:lw003v3_flutter/ble/lw004pb_protocol_named_api.dart';
+import 'package:lw003v3_flutter/ble/lw003v3_device_session.dart';
+import 'package:lw003v3_flutter/ble/lw003v3_option_lists.dart';
+import 'package:lw003v3_flutter/ble/lw003v3_param_helpers.dart';
+import 'package:lw003v3_flutter/ble/lw003v3_protocol_named_api.dart';
 import 'package:lw003v3_flutter/ui/widgets/ble_change_password_dialog.dart';
 import 'package:lw003v3_flutter/ui/widgets/ble_loading_overlay.dart';
 import 'package:lw003v3_flutter/ui/widgets/device_detail/settings_widgets.dart';
@@ -15,7 +15,7 @@ import '../device_detail_utils.dart';
 
 class BleSettingsPage extends StatefulWidget {
   const BleSettingsPage({super.key, required this.session});
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<BleSettingsPage> createState() => _BleSettingsPageState();
@@ -46,13 +46,13 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
         api.readPasswordVerifyEnable(),
       ]);
       if (!mounted) return;
-      _advName.text = Lw004PbParamHelpers.bytesToString(results[0].data);
-      _interval.text = Lw004PbParamHelpers.uint8(results[1].data).toString();
-      final txPower = Lw004PbParamHelpers.byte0(results[2].data);
-      _txPowerIndex = Lw004PbOptionLists.txPowerLevels.indexOf(txPower);
+      _advName.text = Lw003V3ParamHelpers.bytesToString(results[0].data);
+      _interval.text = Lw003V3ParamHelpers.uint8(results[1].data).toString();
+      final txPower = Lw003V3ParamHelpers.byte0(results[2].data);
+      _txPowerIndex = Lw003V3OptionLists.txPowerLevels.indexOf(txPower);
       if (_txPowerIndex < 0) _txPowerIndex = 6;
-      _timeout.text = Lw004PbParamHelpers.uint8(results[3].data).toString();
-      _passwordVerify = Lw004PbParamHelpers.uint8(results[4].data) == 1;
+      _timeout.text = Lw003V3ParamHelpers.uint8(results[3].data).toString();
+      _passwordVerify = Lw003V3ParamHelpers.uint8(results[4].data) == 1;
       _passwordVerifyOnDevice = _passwordVerify;
       setState(() {});
     });
@@ -80,7 +80,7 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
       final ok = (await Future.wait([
         api.writeAdvName(utf8.encode(_advName.text)),
         api.writeAdvInterval([interval]),
-        api.writeAdvTxPower([Lw004PbOptionLists.txPowerLevels[_txPowerIndex]]),
+        api.writeAdvTxPower([Lw003V3OptionLists.txPowerLevels[_txPowerIndex]]),
         api.writeAdvTimeout([int.parse(_timeout.text.trim())]),
         api.writePasswordVerifyEnable([_passwordVerify ? 1 : 0]),
       ])).every((r) => r);
@@ -151,8 +151,8 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
               label: 'TX Power',
               value: _txPowerIndex.toDouble(),
               min: 0,
-              max: (Lw004PbOptionLists.txPowerLevels.length - 1).toDouble(),
-              suffix: '${Lw004PbOptionLists.txPowerLevels[_txPowerIndex]}dBm',
+              max: (Lw003V3OptionLists.txPowerLevels.length - 1).toDouble(),
+              suffix: '${Lw003V3OptionLists.txPowerLevels[_txPowerIndex]}dBm',
               onChanged: (v) => setState(() => _txPowerIndex = v.round()),
             ),
           ),

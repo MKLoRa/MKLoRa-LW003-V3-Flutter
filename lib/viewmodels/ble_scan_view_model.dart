@@ -7,13 +7,13 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../ble/lw004pb.dart';
+import '../ble/lw003v3.dart';
 import '../models/ble_device_info.dart';
 
 class BleScanViewModel extends ChangeNotifier {
   static const titleBarColor = Color(0xFF2F84D0);
 
-  final _advServiceUuid = '0000aa07-0000-1000-8000-00805f9b34fb';
+  final _advServiceUuid = '0000aa0a-0000-1000-8000-00805f9b34fb';
 
   final Map<DeviceIdentifier, BleDeviceInfo> _devices = {};
   StreamSubscription<List<ScanResult>>? _scanSubscription;
@@ -28,9 +28,9 @@ class BleScanViewModel extends ChangeNotifier {
 
   bool _disposed = false;
 
-  Lw004PbDeviceSession? _connectedSession;
+  Lw003V3DeviceSession? _connectedSession;
 
-  Lw004PbDeviceSession? get connectedSession => _connectedSession;
+  Lw003V3DeviceSession? get connectedSession => _connectedSession;
 
   bool get isScanning => _isScanning;
   String? get lastError => _lastError;
@@ -226,7 +226,7 @@ class BleScanViewModel extends ChangeNotifier {
     _setIsScanning(false);
   }
 
-  Future<Lw004PbDeviceSession> connectDevice({
+  Future<Lw003V3DeviceSession> connectDevice({
     required BuildContext context,
     required BleDeviceInfo device,
     String? password,
@@ -235,11 +235,11 @@ class BleScanViewModel extends ChangeNotifier {
 
     final granted = await _requestPermissions(context);
     if (!granted) {
-      throw Lw004PbProtocolException('Please allow Bluetooth connect permission first.');
+      throw Lw003V3ProtocolException('Please allow Bluetooth connect permission first.');
     }
 
     await _connectedSession?.disconnect();
-    final session = await Lw004PbDeviceSession.connect(
+    final session = await Lw003V3DeviceSession.connect(
       deviceInfo: device,
       password: device.passwordEnabled ? password : null,
     );

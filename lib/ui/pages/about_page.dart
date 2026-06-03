@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_version.dart';
+import '../../ble/lw003v3_device_session.dart';
 import '../../viewmodels/ble_scan_view_model.dart';
+import 'decoder_page.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -64,12 +66,12 @@ class AboutPage extends StatelessWidget {
               children: [
                 const SizedBox(height: 100),
                 Image.asset(
-                  'assets/images/lw004pb_ic_logo.png',
+                  'assets/images/lw003v3_ic_logo.png',
                   fit: BoxFit.contain,
                 ),
                 const SizedBox(height: 15),
                 const Text(
-                  'LW004PB',
+                  'LW003-B',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Color(0xFF888888),
@@ -86,8 +88,20 @@ class AboutPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 15),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => DecoderPage(session: Lw003V3DeviceSession.active),
+                    ),
+                  ),
+                  child: const Text(
+                    'Payload Decoder',
+                    style: TextStyle(fontSize: 17, color: Color(0xFF03BFEA)),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 const Text(
-                  'FW Version:V1.0',
+                  'FW Version:V3.0',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Color(0xFFA8A8A8),

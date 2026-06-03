@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../ble/lw004pb_device_session.dart';
-import '../../../../ble/lw004pb_param_helpers.dart';
-import '../../../../ble/lw004pb_protocol_named_api.dart';
-import '../../../../dfu/lw004pb_dfu_coordinator.dart';
-import '../../../../dfu/lw004pb_dfu_service.dart';
-import '../../../../dfu/lw004pb_dfu_utils.dart';
+import '../../../../ble/lw003v3_device_session.dart';
+import '../../../../ble/lw003v3_param_helpers.dart';
+import '../../../../ble/lw003v3_protocol_named_api.dart';
+import '../../../../dfu/lw003v3_dfu_coordinator.dart';
+import '../../../../dfu/lw003v3_dfu_service.dart';
+import '../../../../dfu/lw003v3_dfu_utils.dart';
 import '../../../../ui/theme/device_detail_theme.dart';
 import '../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../ui/widgets/common_confirm_dialog.dart';
@@ -26,7 +26,7 @@ enum SystemInfoDfuResult {
 class SystemInfoPage extends StatefulWidget {
   const SystemInfoPage({super.key, required this.session});
 
-  final Lw004PbDeviceSession session;
+  final Lw003V3DeviceSession session;
 
   @override
   State<SystemInfoPage> createState() => _SystemInfoPageState();
@@ -65,10 +65,10 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
         _firmware = firmware.isEmpty ? '-' : firmware;
         _hardware = hardware.isEmpty ? '-' : hardware;
         _model = model.isEmpty ? '-' : model;
-        _mac = Lw004PbParamHelpers.formatMac(mac.data);
+        _mac = Lw003V3ParamHelpers.formatMac(mac.data);
         if (_mac.isEmpty) _mac = '-';
         if (battery.data.length >= 2) {
-          _battery = '${Lw004PbParamHelpers.uint16(battery.data)}mV';
+          _battery = '${Lw003V3ParamHelpers.uint16(battery.data)}mV';
         }
       });
     });
@@ -123,8 +123,8 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
 
     late final String firmwarePath;
     try {
-      firmwarePath = await lw004pbPrepareDfuFirmwarePath(picked.files.single);
-    } on Lw004PbDfuFileException catch (error) {
+      firmwarePath = await lw003v3PrepareDfuFirmwarePath(picked.files.single);
+    } on Lw003V3DfuFileException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(error.message)),
@@ -133,7 +133,7 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
       return;
     }
 
-    final dfuAddress = lw004pbDfuDeviceAddress(
+    final dfuAddress = lw003v3DfuDeviceAddress(
       deviceInfo: widget.session.deviceInfo,
       chipMac: _mac,
     );
@@ -141,11 +141,11 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
     setState(() => _dfuRunning = true);
     DfuProgressHandle? progress;
     try {
-      Lw004PbDfuCoordinator.begin(mac: _mac);
+      Lw003V3DfuCoordinator.begin(mac: _mac);
       await widget.session.disconnect();
 
       progress = await showDfuProgressDialog(context);
-      await Lw004PbDfuService.start(
+      await Lw003V3DfuService.start(
         address: dfuAddress,
         filePath: firmwarePath,
         onStatus: progress.update,
@@ -164,7 +164,7 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
       if (mounted) {
         Navigator.of(context).pop(SystemInfoDfuResult.success);
       }
-    } on Lw004PbDfuException catch (error) {
+    } on Lw003V3DfuException catch (error) {
       if (mounted) {
         closeDfuProgressDialog(context);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -178,7 +178,7 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              error is Lw004PbDfuException
+              error is Lw003V3DfuException
                   ? error.message
                   : 'Opps!DFU Failed. Please try again!',
             ),
@@ -187,7 +187,7 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
         Navigator.of(context).pop(SystemInfoDfuResult.failed);
       }
     } finally {
-      Lw004PbDfuCoordinator.end();
+      Lw003V3DfuCoordinator.end();
       if (mounted) {
         setState(() => _dfuRunning = false);
       }
