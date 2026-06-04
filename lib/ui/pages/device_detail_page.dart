@@ -57,8 +57,6 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     unawaited(widget.session.disconnect());
   }
 
-  bool get _shouldPopToScanOnDisconnect => ModalRoute.of(context)?.isCurrent ?? true;
-
   Future<void> _initialSync() async {
     try {
       if (widget.onInitialLoadComplete == null) {
@@ -116,7 +114,6 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     }
     _disconnectDialogShown = true;
     forceHideBleLoading();
-    final popToScan = _shouldPopToScanOnDisconnect;
     await showCommonConfirmDialog(
       context: context,
       title: event.dialogTitle,
@@ -131,9 +128,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     _disconnectSub?.cancel();
     await widget.session.disconnect();
     if (!mounted) return;
-    if (popToScan) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   Future<void> _onBack() async {

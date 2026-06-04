@@ -17,7 +17,7 @@ class Lw003V3DisconnectEvent {
     final flag = value[1];
     final cmd = value[2] & 0xFF;
     final length = value[3];
-    final type = value[4];
+    final type = value[4] & 0xFF;
     if (header != 0xED || flag != 0x02 || cmd != 0x01 || length != 0x01) {
       return null;
     }
@@ -28,19 +28,19 @@ class Lw003V3DisconnectEvent {
     );
   }
 
+  /// Aligned with native [DeviceInfoActivity.showDisconnectDialog].
   static String messageForType(int type) {
-    // Aligned with native DeviceInfoActivity.showDisconnectDialog().
     switch (type) {
       case 1:
         return 'The device is disconnected!';
       case 2:
         return 'No data communication for 3 minutes, the device is disconnected.';
       case 3:
-        return 'Password changed successfully!Please reconnect the device.';
-      case 4:
         return 'Reboot successfully!\nPlease reconnect the device.';
-      case 5:
+      case 4:
         return 'Factory reset successfully!\nPlease reconnect the device.';
+      case 5:
+        return 'Password changed successfully!Please reconnect the device.';
       default:
         return 'The device disconnected!';
     }
@@ -54,11 +54,11 @@ class Lw003V3DisconnectEvent {
 
   String? get dialogTitle {
     switch (type) {
-      case 4:
-        return 'Dismiss';
-      case 5:
-        return 'Factory Reset';
       case 3:
+        return 'Dismiss';
+      case 4:
+        return 'Factory Reset';
+      case 5:
         return 'Change Password';
       default:
         return null;
