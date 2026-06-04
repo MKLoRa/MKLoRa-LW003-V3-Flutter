@@ -2,7 +2,7 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
 import '../models/ble_device_info.dart';
 import 'lw003v3_ble_client.dart';
-import 'lw003v3_export_coordinator.dart';
+import 'lw003v3_export_data_store.dart';
 import 'lw003v3_protocol_api.dart';
 
 class Lw003V3DeviceSession {
@@ -11,14 +11,13 @@ class Lw003V3DeviceSession {
     required this.client,
     required this.protocol,
     required this.deviceInfoApi,
-    required this.exportCoordinator,
   });
 
   final BleDeviceInfo deviceInfo;
   final Lw003V3BleClient client;
   final Lw003V3ProtocolApi protocol;
   final Lw003V3DeviceInfoApi deviceInfoApi;
-  final Lw003V3ExportCoordinator exportCoordinator;
+  final Lw003V3ExportDataStore exportData = Lw003V3ExportDataStore();
 
   static Lw003V3DeviceSession? _active;
 
@@ -41,20 +40,17 @@ class Lw003V3DeviceSession {
       }
     }
 
-    final exportCoordinator = Lw003V3ExportCoordinator()..attach(client);
     final session = Lw003V3DeviceSession._(
       deviceInfo: deviceInfo,
       client: client,
       protocol: Lw003V3ProtocolApi(client),
       deviceInfoApi: Lw003V3DeviceInfoApi(client),
-      exportCoordinator: exportCoordinator,
     );
     _active = session;
     return session;
   }
 
   Future<void> disconnect() async {
-    exportCoordinator.detach();
     await client.disconnect();
     clearActiveIfMatches(this);
   }

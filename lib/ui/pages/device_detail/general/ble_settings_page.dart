@@ -25,6 +25,7 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
   final _advName = TextEditingController();
   final _interval = TextEditingController();
   final _timeout = TextEditingController();
+  bool _eventNotify = false;
   bool _passwordVerify = false;
   bool _passwordVerifyOnDevice = false;
   int _txPowerIndex = 6;
@@ -43,6 +44,7 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
         api.readAdvInterval(),
         api.readAdvTxPower(),
         api.readAdvTimeout(),
+        api.readBleEventNotifyEnable(),
         api.readPasswordVerifyEnable(),
       ]);
       if (!mounted) return;
@@ -52,7 +54,8 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
       _txPowerIndex = Lw003V3OptionLists.txPowerLevels.indexOf(txPower);
       if (_txPowerIndex < 0) _txPowerIndex = 6;
       _timeout.text = Lw003V3ParamHelpers.uint8(results[3].data).toString();
-      _passwordVerify = Lw003V3ParamHelpers.uint8(results[4].data) == 1;
+      _eventNotify = Lw003V3ParamHelpers.uint8(results[4].data) == 1;
+      _passwordVerify = Lw003V3ParamHelpers.uint8(results[5].data) == 1;
       _passwordVerifyOnDevice = _passwordVerify;
       setState(() {});
     });
@@ -82,6 +85,7 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
         api.writeAdvInterval([interval]),
         api.writeAdvTxPower([Lw003V3OptionLists.txPowerLevels[_txPowerIndex]]),
         api.writeAdvTimeout([int.parse(_timeout.text.trim())]),
+        api.writeBleEventNotifyEnable([_eventNotify ? 1 : 0]),
         api.writePasswordVerifyEnable([_passwordVerify ? 1 : 0]),
       ])).every((r) => r);
       if (mounted) await saveWithToast(context, () async => ok);
@@ -142,8 +146,15 @@ class _BleSettingsPageState extends State<BleSettingsPage> {
           ),
           SettingsCard(
             child: SettingsLabelRow(
-              label: 'ADV Timeout',
-              child: SettingsTextField(controller: _timeout, hint: '1~60', suffix: 's'),
+              label: 'Broadcast Timeout',
+              child: SettingsTextField(controller: _timeout, hint: '1~60', suffix: 'Mins'),
+            ),
+          ),
+          SettingsCard(
+            child: SettingsSwitchRow(
+              label: 'Bluetooth Event Notify',
+              value: _eventNotify,
+              onChanged: (v) => setState(() => _eventNotify = v),
             ),
           ),
           SettingsCard(

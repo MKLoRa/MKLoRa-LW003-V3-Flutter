@@ -4,6 +4,8 @@ import '../../../../../ble/lw003v3.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../device_detail_utils.dart';
+import 'message_type_page.dart';
+import 'multicast_group_page.dart';
 
 class LoRaAppSettingPage extends StatefulWidget {
   const LoRaAppSettingPage({super.key, required this.session});
@@ -66,8 +68,48 @@ class _LoRaAppSettingPageState extends State<LoRaAppSettingPage> {
       body: ListView(
         padding: const EdgeInsets.all(10),
         children: [
-          SettingsCard(child: SettingsLabelRow(label: 'Time Sync Interval', child: SettingsTextField(controller: _syncInterval, hint: '0~255', maxLength: 3, suffix: 'H'))),
-          SettingsCard(child: SettingsLabelRow(label: 'Network Check Interval', child: SettingsTextField(controller: _networkCheck, hint: '0~255', maxLength: 3, suffix: 'H'))),
+          SettingsCard(
+            child: SettingsNavRow(
+              title: 'Multicast Group',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => MulticastGroupPage(session: widget.session),
+                ),
+              ),
+            ),
+          ),
+          SettingsCard(
+            child: SettingsNavRow(
+              title: 'Message Type Settings',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => MessageTypePage(session: widget.session),
+                ),
+              ),
+            ),
+          ),
+          SettingsCard(
+            child: SettingsLabelRow(
+              label: 'Time Sync Interval',
+              child: SettingsTextField(
+                controller: _syncInterval,
+                hint: '0~255',
+                maxLength: 3,
+                suffix: 'H',
+              ),
+            ),
+          ),
+          SettingsCard(
+            child: SettingsLabelRow(
+              label: 'Network Check Interval',
+              child: SettingsTextField(
+                controller: _networkCheck,
+                hint: '0~255',
+                maxLength: 3,
+                suffix: 'H',
+              ),
+            ),
+          ),
         ],
       ),
     );

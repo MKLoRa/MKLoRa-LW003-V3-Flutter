@@ -6,8 +6,6 @@ import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../lora/lora_app_setting_page.dart';
 import '../lora/lora_conn_setting_page.dart';
-import '../lora/message_type_page.dart';
-import '../lora/multicast_group_page.dart';
 
 class LoRaTab extends StatefulWidget {
   const LoRaTab({super.key, required this.session});
@@ -89,26 +87,6 @@ class LoRaTabState extends State<LoRaTab> {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => LoRaAppSettingPage(session: widget.session),
-              ),
-            ),
-          ),
-        ),
-        SettingsCard(
-          child: SettingsNavRow(
-            title: 'Message Type',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => MessageTypePage(session: widget.session),
-              ),
-            ),
-          ),
-        ),
-        SettingsCard(
-          child: SettingsNavRow(
-            title: 'Multicast Group',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => MulticastGroupPage(session: widget.session),
               ),
             ),
           ),

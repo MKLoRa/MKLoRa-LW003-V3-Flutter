@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../ble/lw003v3_option_lists.dart';
 import '../../../../../ble/lw003v3_param_helpers.dart';
 import '../../../../../ble/lw003v3_protocol_named_api.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
-import '../../../../../ui/widgets/common_confirm_dialog.dart';
+import '../../../../../ui/widgets/device_detail/bottom_picker_dialog.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
-import '../../../../../viewmodels/ble_scan_view_model.dart';
 import '../device_detail_utils.dart';
 
 class OnOffSettingsPage extends StatefulWidget {
@@ -18,8 +18,12 @@ class OnOffSettingsPage extends StatefulWidget {
 }
 
 class _OnOffSettingsPageState extends State<OnOffSettingsPage> {
+  static const _defaultModeTips =
+      '*Default Operating mode after the device is repowered';
+
   bool _shutdownPayload = false;
   bool _offByButton = false;
+  int _defaultModeIndex = 2;
 
   @override
   void initState() {
@@ -30,59 +34,49 @@ class _OnOffSettingsPageState extends State<OnOffSettingsPage> {
   Future<void> _load() async {
     await runWithBleLoading(context, () async {
       final api = widget.session.protocol;
-      final shutdown = await api.readShutdownPayloadEnable();
-      final offByButton = await api.readOffByButton();
+      final results = await Future.wait([
+        api.readOffByButton(),
+        api.readShutdownPayloadEnable(),
+        api.readDefaultMode(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _shutdownPayload = Lw003V3ParamHelpers.uint8(shutdown.data) == 1;
-        _offByButton = Lw003V3ParamHelpers.uint8(offByButton.data) == 1;
+        _offByButton = Lw003V3ParamHelpers.uint8(results[0].data) == 1;
+        _shutdownPayload = Lw003V3ParamHelpers.uint8(results[1].data) == 1;
+        _defaultModeIndex = Lw003V3ParamHelpers
+            .uint8(results[2].data)
+            .clamp(0, Lw003V3OptionLists.defaultOperatingModes.length - 1);
       });
     });
   }
 
-  Future<void> _toggle({
-    required bool current,
-    required Future<bool> Function(int value) write,
-    required void Function(bool value) setLocal,
-  }) async {
-    final next = !current;
-    setState(() => setLocal(next));
+  Future<void> _save() async {
     await runWithBleLoading(context, () async {
-      final ok = await write(next ? 1 : 0);
-      if (!mounted) return;
-      if (!ok) {
-        setState(() => setLocal(current));
-        showProtocolResultToast(context, ok: false);
-        return;
-      }
-      await _load();
-      if (mounted) {
-        showProtocolResultToast(context, ok: true);
-      }
+      final api = widget.session.protocol;
+      final ok = (await Future.wait([
+        api.writeOffByButton([_offByButton ? 1 : 0]),
+        api.writeShutdownPayloadEnable([_shutdownPayload ? 1 : 0]),
+        api.writeDefaultMode([_defaultModeIndex]),
+      ])).every((r) => r);
+      if (mounted) await saveWithToast(context, () async => ok);
     });
   }
 
-  Future<void> _powerOff() async {
-    final ok = await showCommonConfirmDialog(
+  Future<void> _pickDefaultMode() async {
+    final index = await showBottomPicker(
       context: context,
-      title: 'Warning!',
-      message:
-          'Are you sure to turn off the device? Please make sure the device has a button to turn on!',
-      confirmText: 'OK',
-      actionColor: BleScanViewModel.titleBarColor,
+      options: Lw003V3OptionLists.defaultOperatingModes,
+      selectedIndex: _defaultModeIndex,
     );
-    if (!ok || !mounted) return;
-    await runWithBleLoading(
-      context,
-      () => widget.session.protocol.writeCloseEmpty(),
-    );
+    if (index != null) setState(() => _defaultModeIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    final api = widget.session.protocol;
     return DetailScaffold(
       title: 'ON/OFF Settings',
+      showSave: true,
+      onSave: _save,
       body: ListView(
         padding: const EdgeInsets.all(10),
         children: [
@@ -92,30 +86,32 @@ class _OnOffSettingsPageState extends State<OnOffSettingsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SettingsSwitchRow(
-                  label: 'Shut-Down Payload',
-                  value: _shutdownPayload,
-                  onChanged: (_) => _toggle(
-                    current: _shutdownPayload,
-                    write: (v) => api.writeShutdownPayloadEnable([v]),
-                    setLocal: (v) => _shutdownPayload = v,
-                  ),
+                  label: 'OFF By Button',
+                  value: _offByButton,
+                  onChanged: (v) => setState(() => _offByButton = v),
                 ),
                 const SettingsDivider(),
                 SettingsSwitchRow(
-                  label: 'OFF by Button',
-                  value: _offByButton,
-                  onChanged: (_) => _toggle(
-                    current: _offByButton,
-                    write: (v) => api.writeOffByButton([v]),
-                    setLocal: (v) => _offByButton = v,
-                  ),
+                  label: 'Shut-Down Payload',
+                  value: _shutdownPayload,
+                  onChanged: (v) => setState(() => _shutdownPayload = v),
                 ),
                 const SettingsDivider(),
-                SettingsNavRow(
-                  title: 'Power Off',
-                  onTap: _powerOff,
+                SettingsLabelRow(
+                  label: 'Default Mode',
+                  child: BlueValueButton(
+                    text: Lw003V3OptionLists.defaultOperatingModes[_defaultModeIndex],
+                    onTap: _pickDefaultMode,
+                  ),
                 ),
                 const SizedBox(height: 10),
+                const Text(
+                  _defaultModeTips,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF333333),
+                  ),
+                ),
               ],
             ),
           ),

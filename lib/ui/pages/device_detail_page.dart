@@ -31,6 +31,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
   int _tabIndex = 0;
   StreamSubscription<Lw003V3DisconnectEvent>? _disconnectSub;
   var _disconnectDialogShown = false;
+  var _disconnectWhileSharing = false;
   var _manualBackInProgress = false;
   Future<bool> Function()? _generalSave;
   Future<bool> Function()? _deviceSave;
@@ -43,8 +44,20 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
   void initState() {
     super.initState();
     _disconnectSub = widget.session.client.disconnectEvents.listen(_onDisconnect);
+    Lw003V3ShareGuard.addReleaseListener(_onShareGuardReleased);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialSync());
   }
+
+  void _onShareGuardReleased() {
+    if (!mounted || !_disconnectWhileSharing) {
+      return;
+    }
+    _disconnectWhileSharing = false;
+    _disconnectSub?.cancel();
+    unawaited(widget.session.disconnect());
+  }
+
+  bool get _shouldPopToScanOnDisconnect => ModalRoute.of(context)?.isCurrent ?? true;
 
   Future<void> _initialSync() async {
     try {
@@ -90,11 +103,20 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
         !mounted) {
       return;
     }
+    if (Lw003V3ShareGuard.isActive) {
+      _disconnectWhileSharing = true;
+      return;
+    }
+    await _presentDisconnect(event);
+  }
+
+  Future<void> _presentDisconnect(Lw003V3DisconnectEvent event) async {
+    if (!mounted) {
+      return;
+    }
     _disconnectDialogShown = true;
     forceHideBleLoading();
-    _popOverlayRoutes();
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    final popToScan = _shouldPopToScanOnDisconnect;
     await showCommonConfirmDialog(
       context: context,
       title: event.dialogTitle,
@@ -109,14 +131,8 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
     _disconnectSub?.cancel();
     await widget.session.disconnect();
     if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
-
-  void _popOverlayRoutes() {
-    final navigator = Navigator.of(context);
-    final route = ModalRoute.of(context);
-    while (route?.isCurrent == false && navigator.canPop()) {
-      navigator.pop();
+    if (popToScan) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
 
@@ -192,6 +208,7 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
 
   @override
   void dispose() {
+    Lw003V3ShareGuard.removeReleaseListener(_onShareGuardReleased);
     widget.onInitialLoadComplete?.call();
     _disconnectSub?.cancel();
     super.dispose();

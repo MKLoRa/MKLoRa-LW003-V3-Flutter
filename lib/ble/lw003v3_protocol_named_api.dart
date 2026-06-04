@@ -1,9 +1,11 @@
 import 'lw003v3_ble_client.dart';
+import 'lw003v3_param_helpers.dart';
 import 'lw003v3_param_key.dart';
 import 'lw003v3_protocol_api.dart';
 
 extension Lw003V3ProtocolNamedReadApi on Lw003V3ProtocolApi {
   Future<Lw003V3ParamResult> readBatteryPower() => readParam(Lw003V3ParamKey.batteryPower);
+  Future<Lw003V3ParamResult> readBatteryExpend() => readParam(Lw003V3ParamKey.batteryExpend);
   Future<Lw003V3ParamResult> readPcbaStatus() => readParam(Lw003V3ParamKey.pcbaStatus);
   Future<Lw003V3ParamResult> readSelftestStatus() => readParam(Lw003V3ParamKey.selftestStatus);
   Future<Lw003V3ParamResult> readTimeZone() => readParam(Lw003V3ParamKey.timeZone);
@@ -101,6 +103,18 @@ extension Lw003V3ProtocolNamedReadApi on Lw003V3ProtocolApi {
   Future<Lw003V3ParamResult> readFilterBxpDevice() => readParam(Lw003V3ParamKey.filterBxpDevice);
   Future<Lw003V3ParamResult> readFilterBxpAcc() => readParam(Lw003V3ParamKey.filterBxpAcc);
   Future<Lw003V3ParamResult> readFilterBxpTh() => readParam(Lw003V3ParamKey.filterBxpTh);
+  Future<Lw003V3ParamResult> readFilterBxpButtonEnable() =>
+      readParam(Lw003V3ParamKey.filterBxpButtonEnable);
+  Future<Lw003V3ParamResult> readFilterBxpButtonRules() =>
+      readParam(Lw003V3ParamKey.filterBxpButtonRules);
+  Future<Lw003V3ParamResult> readFilterBxpTagEnable() =>
+      readParam(Lw003V3ParamKey.filterBxpTagEnable);
+  Future<Lw003V3ParamResult> readFilterBxpTagPrecise() =>
+      readParam(Lw003V3ParamKey.filterBxpTagPrecise);
+  Future<Lw003V3ParamResult> readFilterBxpTagReverse() =>
+      readParam(Lw003V3ParamKey.filterBxpTagReverse);
+  Future<Lw003V3ParamResult> readFilterBxpTagRules() =>
+      readParam(Lw003V3ParamKey.filterBxpTagRules);
   Future<Lw003V3ParamResult> readFilterOtherEnable() => readParam(Lw003V3ParamKey.filterOtherEnable);
   Future<Lw003V3ParamResult> readFilterOtherRelationship() =>
       readParam(Lw003V3ParamKey.filterOtherRelationship);
@@ -249,6 +263,18 @@ extension Lw003V3ProtocolNamedWriteApi on Lw003V3ProtocolApi {
       writeParam(Lw003V3ParamKey.filterBxpDevice, data);
   Future<bool> writeFilterBxpAcc(List<int> data) => writeParam(Lw003V3ParamKey.filterBxpAcc, data);
   Future<bool> writeFilterBxpTh(List<int> data) => writeParam(Lw003V3ParamKey.filterBxpTh, data);
+  Future<bool> writeFilterBxpButtonEnable(List<int> data) =>
+      writeParam(Lw003V3ParamKey.filterBxpButtonEnable, data);
+  Future<bool> writeFilterBxpButtonRules(List<int> data) =>
+      writeParam(Lw003V3ParamKey.filterBxpButtonRules, data);
+  Future<bool> writeFilterBxpTagEnable(List<int> data) =>
+      writeParam(Lw003V3ParamKey.filterBxpTagEnable, data);
+  Future<bool> writeFilterBxpTagPrecise(List<int> data) =>
+      writeParam(Lw003V3ParamKey.filterBxpTagPrecise, data);
+  Future<bool> writeFilterBxpTagReverse(List<int> data) =>
+      writeParam(Lw003V3ParamKey.filterBxpTagReverse, data);
+  Future<bool> writeFilterBxpTagRules(List<int> data) =>
+      writeParam(Lw003V3ParamKey.filterBxpTagRules, data);
   Future<bool> writeFilterOtherEnable(List<int> data) =>
       writeParam(Lw003V3ParamKey.filterOtherEnable, data);
   Future<bool> writeFilterOtherRelationship(List<int> data) =>
@@ -280,6 +306,12 @@ extension Lw003V3ProtocolNamedWriteApi on Lw003V3ProtocolApi {
   Future<bool> writeReadStorageData(List<int> data) =>
       writeParam(Lw003V3ParamKey.readStorageData, data);
   Future<bool> writeClearStorageData() => writeParam(Lw003V3ParamKey.clearStorageData, const []);
+  Future<bool> writeClearStorageDataEmpty() => writeClearStorageData();
+
+  Future<bool> startStorageDataRead(int days) =>
+      writeReadStorageData(Lw003V3ParamHelpers.uint16Bytes(days));
+
+  Future<bool> setStorageSyncEnabled(bool enabled) => writeSyncEnable([enabled ? 1 : 0]);
   Future<bool> writeMulticastGroupEnable(List<int> data) =>
       writeParam(Lw003V3ParamKey.multicastGroupEnable, data);
   Future<bool> writeMulticastGroupAddr(List<int> data) =>

@@ -186,6 +186,7 @@ class Lw003V3PayloadDefs {
       Lw003V3PayloadFlagOption(mask: 0x100, label: 'Device Name'),
       Lw003V3PayloadFlagOption(mask: 0x200, label: 'Full Scale'),
       Lw003V3PayloadFlagOption(mask: 0x400, label: 'Motion Threshold'),
+      Lw003V3PayloadFlagOption(mask: 0x800, label: '3-axis Data'),
       Lw003V3PayloadFlagOption(mask: 0x1000, label: 'Temperature'),
       Lw003V3PayloadFlagOption(mask: 0x2000, label: 'Ranging Data'),
       Lw003V3PayloadFlagOption(mask: 0x4000, label: 'Battery Voltage'),
@@ -220,11 +221,11 @@ class Lw003V3PayloadDefs {
     key: Lw003V3ParamKey.payloadOtherContent,
     byteCount: 1,
     options: [
-      Lw003V3PayloadFlagOption(mask: 0x01, label: 'MAC'),
+      Lw003V3PayloadFlagOption(mask: 0x01, label: 'MAC Address'),
       Lw003V3PayloadFlagOption(mask: 0x02, label: 'RSSI'),
       Lw003V3PayloadFlagOption(mask: 0x04, label: 'Timestamp'),
-      Lw003V3PayloadFlagOption(mask: 0x08, label: 'Raw Data(ADV)'),
-      Lw003V3PayloadFlagOption(mask: 0x10, label: 'Raw Data(RESP)'),
+      Lw003V3PayloadFlagOption(mask: 0x08, label: 'Raw data - Advertising'),
+      Lw003V3PayloadFlagOption(mask: 0x10, label: 'Raw data - Response'),
     ],
   );
 

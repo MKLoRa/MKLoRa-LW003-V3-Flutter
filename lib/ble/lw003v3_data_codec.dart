@@ -19,6 +19,98 @@ class Lw003V3PayloadConfig {
   List<int> toBytes() => [confirmed ? 1 : 0, retransIndex + 1];
 }
 
+class Lw003V3FilterRawDataSwitchState {
+  const Lw003V3FilterRawDataSwitchState({
+    required this.ibeacon,
+    required this.uid,
+    required this.url,
+    required this.tlm,
+    required this.bxpIbeacon,
+    required this.bxpDevice,
+    required this.bxpAcc,
+    required this.bxpTh,
+    required this.bxpButton,
+    required this.bxpTag,
+    required this.other,
+  });
+
+  final bool ibeacon;
+  final bool uid;
+  final bool url;
+  final bool tlm;
+  final bool bxpIbeacon;
+  final bool bxpDevice;
+  final bool bxpAcc;
+  final bool bxpTh;
+  final bool bxpButton;
+  final bool bxpTag;
+  final bool other;
+}
+
+class Lw003V3OtherDataBlock {
+  Lw003V3OtherDataBlock({
+    this.dataTypeHex = '',
+    this.start = 1,
+    this.end = 1,
+  });
+
+  String dataTypeHex;
+  int start;
+  int end;
+
+  static List<Lw003V3OtherDataBlock> decodeList(List<int> data) {
+    final blocks = <Lw003V3OtherDataBlock>[];
+    for (var i = 0; i + 2 < data.length; i += 3) {
+      final type = data[i] & 0xFF;
+      blocks.add(
+        Lw003V3OtherDataBlock(
+          dataTypeHex: type == 0
+              ? ''
+              : type.toRadixString(16).padLeft(2, '0').toUpperCase(),
+          start: data[i + 1] & 0xFF,
+          end: data[i + 2] & 0xFF,
+        ),
+      );
+    }
+    return blocks;
+  }
+
+  List<int> toBytes() {
+    final type = dataTypeHex.trim().isEmpty
+        ? 0
+        : int.parse(dataTypeHex.trim(), radix: 16);
+    return [type & 0xFF, start & 0xFF, end & 0xFF];
+  }
+
+  static bool validateList(List<Lw003V3OtherDataBlock> blocks) {
+    for (final block in blocks) {
+      final typeText = block.dataTypeHex.trim();
+      if (typeText.isNotEmpty) {
+        final type = int.tryParse(typeText, radix: 16);
+        if (type == null || type < 0 || type > 0xFF) {
+          return false;
+        }
+      }
+      if (block.start < 1 ||
+          block.start > 29 ||
+          block.end < 1 ||
+          block.end > 29 ||
+          block.end < block.start) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static List<int> encodeList(List<Lw003V3OtherDataBlock> blocks) {
+    final bytes = <int>[];
+    for (final block in blocks) {
+      bytes.addAll(block.toBytes());
+    }
+    return bytes;
+  }
+}
+
 class Lw003V3TimePoint {
   Lw003V3TimePoint({required this.hour, required this.minute});
 
@@ -207,6 +299,41 @@ class Lw003V3DataCodec {
       );
     }
     return segments;
+  }
+
+  /// Raw-data type switches (0x9A), aligned with native FilterRawDataSwitchActivity.
+  static Lw003V3FilterRawDataSwitchState? decodeFilterRawDataSwitches(List<int> data) {
+    if (data.length >= 11) {
+      return Lw003V3FilterRawDataSwitchState(
+        ibeacon: data[0] == 1,
+        uid: data[1] == 1,
+        url: data[2] == 1,
+        tlm: data[3] == 1,
+        bxpIbeacon: data[4] == 1,
+        bxpDevice: data[5] == 1,
+        bxpAcc: data[6] == 1,
+        bxpTh: data[7] == 1,
+        bxpButton: data[8] == 1,
+        bxpTag: data[9] == 1,
+        other: data[10] == 1,
+      );
+    }
+    if (data.length >= 9) {
+      return Lw003V3FilterRawDataSwitchState(
+        other: data[0] == 1,
+        ibeacon: data[1] == 1,
+        uid: data[2] == 1,
+        url: data[3] == 1,
+        tlm: data[4] == 1,
+        bxpAcc: data[5] == 1,
+        bxpTh: data[6] == 1,
+        bxpIbeacon: data[7] == 1,
+        bxpDevice: false,
+        bxpButton: false,
+        bxpTag: false,
+      );
+    }
+    return null;
   }
 
   static List<String> decodeMacRules(List<int> data) {

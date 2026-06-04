@@ -15,7 +15,8 @@ class BleScanViewModel extends ChangeNotifier {
 
   final _advServiceUuid = '0000aa0a-0000-1000-8000-00805f9b34fb';
 
-  final Map<DeviceIdentifier, BleDeviceInfo> _devices = {};
+  /// Keyed by advertised MAC (same as native [AdvInfoAnalysisImpl]).
+  final Map<String, BleDeviceInfo> _devices = {};
   StreamSubscription<List<ScanResult>>? _scanSubscription;
   Timer? _scanTimer;
 
@@ -48,6 +49,15 @@ class BleScanViewModel extends ChangeNotifier {
   }
 
   String formatHexString(List<int> data) => hexString(data);
+
+  String? _macForRemoteId(DeviceIdentifier remoteId) {
+    for (final entry in _devices.entries) {
+      if (entry.value.id == remoteId) {
+        return entry.key;
+      }
+    }
+    return null;
+  }
 
   Future<void> init(BuildContext context) async {
     await startScan(context: context, clearDevices: true);
@@ -175,19 +185,44 @@ class BleScanViewModel extends ChangeNotifier {
       _scanSubscription = FlutterBluePlus.onScanResults.listen(
         (results) {
           var changed = false;
+          final now = DateTime.now().millisecondsSinceEpoch;
           for (final result in results) {
             final parsed = BleDeviceInfo.fromScanResult(result);
             if (parsed != null) {
-              final now = DateTime.now().millisecondsSinceEpoch;
-              final previous = _devices[result.device.remoteId];
-              final scanIntervalMs =
+              final mac = parsed.advMacAddress;
+              if (mac.isEmpty) continue;
+              final previous = _devices[mac];
+              var scanIntervalMs =
                   previous == null ? 0 : now - previous.lastScanMs;
-              _devices[result.device.remoteId] = parsed.copyWith(
+              if (scanIntervalMs == 0 &&
+                  previous != null &&
+                  previous.scanIntervalMs > 0) {
+                scanIntervalMs = previous.scanIntervalMs;
+              }
+              _devices[mac] = parsed.copyWith(
+                id: result.device.remoteId,
                 lastScanMs: now,
                 scanIntervalMs: scanIntervalMs,
               );
               changed = true;
+              continue;
             }
+
+            // Advertisement may only carry service data; manufacturer data arrives in scan response.
+            if (!BleDeviceInfo.isLw003Advertisement(result)) continue;
+            final mac = _macForRemoteId(result.device.remoteId);
+            if (mac == null) continue;
+            final previous = _devices[mac];
+            if (previous == null) continue;
+            final scanIntervalMs = now - previous.lastScanMs;
+            if (scanIntervalMs <= 0) continue;
+            _devices[mac] = previous.copyWith(
+              id: result.device.remoteId,
+              rssi: result.rssi,
+              lastScanMs: now,
+              scanIntervalMs: scanIntervalMs,
+            );
+            changed = true;
           }
           if (changed) {
             _safeNotify();

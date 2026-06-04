@@ -3,17 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../../../ble/lw003v3.dart';
 import '../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../ui/widgets/device_detail/bottom_picker_dialog.dart';
+import '../../../theme/device_detail_theme.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../device_detail_utils.dart';
 import '../pos/filter/filter_adv_name_page.dart';
-import '../pos/filter/filter_bxp_ibeacon_page.dart';
-import '../pos/filter/filter_ibeacon_page.dart';
 import '../pos/filter/filter_mac_page.dart';
-import '../pos/filter/filter_other_page.dart';
 import '../pos/filter/filter_raw_data_page.dart';
-import '../pos/filter/filter_tlm_page.dart';
-import '../pos/filter/filter_uid_page.dart';
-import '../pos/filter/filter_url_page.dart';
 
 class BluetoothFilterSettingsPage extends StatefulWidget {
   const BluetoothFilterSettingsPage({super.key, required this.session});
@@ -26,6 +21,9 @@ class BluetoothFilterSettingsPage extends StatefulWidget {
 }
 
 class _BluetoothFilterSettingsPageState extends State<BluetoothFilterSettingsPage> {
+  static String _rssiFilterTips(int rssi) =>
+      '*The device will uplink valid ADV data with RSSI no less than ${rssi}dBm.';
+
   double _rssi = -127;
   int _relationshipIndex = 0;
   int _duplicateIndex = 0;
@@ -89,17 +87,59 @@ class _BluetoothFilterSettingsPageState extends State<BluetoothFilterSettingsPag
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'RSSI Filter',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                const Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'RSSI Filter',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: DeviceDetailTheme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(width: 15),
+                    Text(
+                      '(-127dBm~0dBm)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFB3B3B3),
+                      ),
+                    ),
+                  ],
                 ),
-                Slider(
-                  value: _rssi,
-                  min: -127,
-                  max: -20,
-                  divisions: 107,
-                  label: '${_rssi.round()} dBm',
-                  onChanged: (v) => setState(() => _rssi = v),
+                const SizedBox(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        value: _rssi,
+                        min: -127,
+                        max: 0,
+                        divisions: 127,
+                        onChanged: (v) => setState(() => _rssi = v),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 70,
+                      child: Text(
+                        '${_rssi.round()}dBm',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          color: DeviceDetailTheme.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  _rssiFilterTips(_rssi.round()),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: DeviceDetailTheme.textPrimary,
+                  ),
                 ),
               ],
             ),
@@ -153,57 +193,24 @@ class _BluetoothFilterSettingsPageState extends State<BluetoothFilterSettingsPag
             ),
           ),
           SettingsCard(
-            child: SettingsNavRow(
-              title: 'MAC Address Filter',
-              onTap: () => _open(FilterMacPage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'ADV Name Filter',
-              onTap: () => _open(FilterAdvNamePage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'Raw Data Filter',
-              onTap: () => _open(FilterRawDataPage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'iBeacon Filter',
-              onTap: () => _open(FilterIbeaconPage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'BXP iBeacon Filter',
-              onTap: () => _open(FilterBxpIbeaconPage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'Eddystone UID Filter',
-              onTap: () => _open(FilterUidPage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'Eddystone URL Filter',
-              onTap: () => _open(FilterUrlPage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'Eddystone TLM Filter',
-              onTap: () => _open(FilterTlmPage(session: widget.session)),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsNavRow(
-              title: 'Unknown Filter',
-              onTap: () => _open(FilterOtherPage(session: widget.session)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsNavRow(
+                  title: 'Filter by MAC',
+                  onTap: () => _open(FilterMacPage(session: widget.session)),
+                ),
+                const SettingsDivider(),
+                SettingsNavRow(
+                  title: 'Filter by ADV Name',
+                  onTap: () => _open(FilterAdvNamePage(session: widget.session)),
+                ),
+                const SettingsDivider(),
+                SettingsNavRow(
+                  title: 'Filter by Raw Data',
+                  onTap: () => _open(FilterRawDataPage(session: widget.session)),
+                ),
+              ],
             ),
           ),
         ],

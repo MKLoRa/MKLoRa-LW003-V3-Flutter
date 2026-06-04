@@ -97,6 +97,9 @@ class PeriodicScanImmediatelyReportPage extends StatefulWidget {
 }
 
 class _PeriodicScanImmediatelyReportPageState extends State<PeriodicScanImmediatelyReportPage> {
+  static const _scanIntervalTips =
+      '*The Bluetooth Scan Interval shouldn\'t be less than Bluetooth Scan Duration.';
+
   final _duration = TextEditingController();
   final _interval = TextEditingController();
 
@@ -161,15 +164,35 @@ class _PeriodicScanImmediatelyReportPageState extends State<PeriodicScanImmediat
         padding: const EdgeInsets.all(10),
         children: [
           SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Scan Duration',
-              child: SettingsTextField(controller: _duration, hint: '3~65535', suffix: 'S'),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Scan Interval',
-              child: SettingsTextField(controller: _interval, hint: '3~65535', suffix: 'S'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsLabelRow(
+                  label: 'Bluetooth Scan Duration',
+                  child: SettingsTextField(
+                    controller: _duration,
+                    hint: '3~65535',
+                    suffix: 'S',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SettingsLabelRow(
+                  label: 'Bluetooth Scan Interval',
+                  child: SettingsTextField(
+                    controller: _interval,
+                    hint: '3~65535',
+                    suffix: 'S',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  _scanIntervalTips,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF333333),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -256,6 +279,11 @@ class PeriodicScanPeriodicReportPage extends StatefulWidget {
 }
 
 class _PeriodicScanPeriodicReportPageState extends State<PeriodicScanPeriodicReportPage> {
+  static const _scanIntervalTips =
+      '*The Bluetooth Scan Interval shouldn\'t be less than Bluetooth Scan Duration.';
+  static const _reportIntervalTips =
+      '*The Report Interval shouldn\'t be less than Bluetooth Scan Interval.';
+
   final _duration = TextEditingController();
   final _interval = TextEditingController();
   final _reportInterval = TextEditingController();
@@ -283,14 +311,38 @@ class _PeriodicScanPeriodicReportPageState extends State<PeriodicScanPeriodicRep
     final reportInterval = int.tryParse(_reportInterval.text.trim());
     if (duration == null ||
         duration < 3 ||
+        duration > 65535 ||
         interval == null ||
         interval < 3 ||
+        interval > 65535 ||
         reportInterval == null ||
         reportInterval < 3 ||
-        interval < duration) {
+        reportInterval > 65535) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Check duration/interval values (3~65535)')),
+          const SnackBar(content: Text('Para error!')),
+        );
+      }
+      return;
+    }
+    if (interval < duration) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Bluetooth scan interval shouldn\'t be less than Bluetooth scan duration',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    if (reportInterval < interval) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Report interval shouldn\'t be less than Bluetooth scan interval'),
+          ),
         );
       }
       return;
@@ -323,25 +375,46 @@ class _PeriodicScanPeriodicReportPageState extends State<PeriodicScanPeriodicRep
         padding: const EdgeInsets.all(10),
         children: [
           SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Scan Duration',
-              child: SettingsTextField(controller: _duration, hint: '3~65535', suffix: 'S'),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Scan Interval',
-              child: SettingsTextField(controller: _interval, hint: '3~65535', suffix: 'S'),
-            ),
-          ),
-          SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Report Interval',
-              child: SettingsTextField(
-                controller: _reportInterval,
-                hint: '3~65535',
-                suffix: 'S',
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsLabelRow(
+                  label: 'Bluetooth Scan Duration',
+                  child: SettingsTextField(
+                    controller: _duration,
+                    hint: '3~65535',
+                    suffix: 'S',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SettingsLabelRow(
+                  label: 'Bluetooth Scan Interval',
+                  child: SettingsTextField(
+                    controller: _interval,
+                    hint: '3~65535',
+                    suffix: 'S',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  _scanIntervalTips,
+                  style: TextStyle(fontSize: 12, color: Color(0xFF333333)),
+                ),
+                const SizedBox(height: 16),
+                SettingsLabelRow(
+                  label: 'Report Interval',
+                  child: SettingsTextField(
+                    controller: _reportInterval,
+                    hint: '3~65535',
+                    suffix: 'S',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  _reportIntervalTips,
+                  style: TextStyle(fontSize: 12, color: Color(0xFF333333)),
+                ),
+              ],
             ),
           ),
         ],
@@ -502,6 +575,9 @@ class PeriodicScanTimingReportPage extends StatefulWidget {
 }
 
 class _PeriodicScanTimingReportPageState extends State<PeriodicScanTimingReportPage> {
+  static const _scanIntervalTips =
+      '*The Bluetooth Scan Interval shouldn\'t be less than Bluetooth Scan Duration.';
+
   final _duration = TextEditingController();
   final _interval = TextEditingController();
   final _points = <Lw003V3TimePoint>[];
@@ -529,13 +605,26 @@ class _PeriodicScanTimingReportPageState extends State<PeriodicScanTimingReportP
     final duration = int.tryParse(_duration.text.trim());
     final interval = int.tryParse(_interval.text.trim());
     if (duration == null ||
-        interval == null ||
         duration < 3 ||
+        duration > 65535 ||
+        interval == null ||
         interval < 3 ||
-        interval < duration) {
+        interval > 65535) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Check duration/interval (3~65535)')),
+          const SnackBar(content: Text('Para error!')),
+        );
+      }
+      return;
+    }
+    if (interval < duration) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Bluetooth scan interval shouldn\'t be less than Bluetooth scan duration',
+            ),
+          ),
         );
       }
       return;
@@ -572,18 +661,51 @@ class _PeriodicScanTimingReportPageState extends State<PeriodicScanTimingReportP
         padding: const EdgeInsets.all(10),
         children: [
           SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Scan Duration',
-              child: SettingsTextField(controller: _duration, hint: '3~65535', suffix: 'S'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsLabelRow(
+                  label: 'Bluetooth Scan Duration',
+                  child: SettingsTextField(
+                    controller: _duration,
+                    hint: '3~65535',
+                    suffix: 'S',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SettingsLabelRow(
+                  label: 'Bluetooth Scan Interval',
+                  child: SettingsTextField(
+                    controller: _interval,
+                    hint: '3~65535',
+                    suffix: 'S',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  _scanIntervalTips,
+                  style: TextStyle(fontSize: 12, color: Color(0xFF333333)),
+                ),
+              ],
             ),
           ),
           SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Scan Interval',
-              child: SettingsTextField(controller: _interval, hint: '3~65535', suffix: 'S'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Report Time Point',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    color: Color(0xFF333333),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ScanTimePointListEditor(points: _points),
+              ],
             ),
           ),
-          ScanTimePointListEditor(points: _points),
         ],
       ),
     );

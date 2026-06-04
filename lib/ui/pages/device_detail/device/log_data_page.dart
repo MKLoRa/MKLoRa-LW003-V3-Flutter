@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../../ble/lw003v3_debug_log_file.dart';
-import '../../../../../ble/lw003v3_device_session.dart';
+import '../../../../../ble/lw003v3.dart';
 import '../../../../../ui/theme/device_detail_theme.dart';
 import '../../../../../ui/widgets/common_confirm_dialog.dart';
 import '../../../../../ui/widgets/device_detail/settings_widgets.dart';
@@ -106,12 +105,22 @@ class _LogDataPageState extends State<LogDataPage> {
   }
 
   Future<void> _exportSelected() async {
-    final files = _logs.where((entry) => entry.selected).map((entry) => XFile(entry.path)).toList();
+    final files = _logs
+        .where((entry) => entry.selected)
+        .map(
+          (entry) => XFile(
+            entry.path,
+            mimeType: 'message/rfc822',
+          ),
+        )
+        .toList();
     if (files.isEmpty) return;
-    await Share.shareXFiles(
-      files,
-      subject: 'Debugger Log',
-      text: 'Debugger Log',
+    await Lw003V3ShareGuard.share(
+      ShareParams(
+        files: files,
+        subject: 'Debugger Log',
+        text: 'Debugger Log',
+      ),
     );
   }
 

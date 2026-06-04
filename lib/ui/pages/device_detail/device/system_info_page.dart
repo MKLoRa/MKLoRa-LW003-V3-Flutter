@@ -1,11 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
-import '../../../../ble/lw003v3_device_session.dart';
-import '../../../../ble/lw003v3_param_helpers.dart';
-import '../../../../ble/lw003v3_protocol_named_api.dart';
+import '../../../../ble/lw003v3.dart';
 import '../../../../dfu/lw003v3_dfu_coordinator.dart';
 import '../../../../dfu/lw003v3_dfu_service.dart';
 import '../../../../dfu/lw003v3_dfu_utils.dart';
@@ -33,12 +35,16 @@ class SystemInfoPage extends StatefulWidget {
 }
 
 class _SystemInfoPageState extends State<SystemInfoPage> {
-  String _manufacturer = '-';
+  String _softwareVersion = '-';
   String _firmware = '-';
   String _hardware = '-';
+  String _manufacturer = '-';
   String _model = '-';
   String _mac = '-';
-  String _battery = '-';
+  String _batteryVoltage = '-';
+  String _bleAdv = '-';
+  String _bleScan = '-';
+  String _lora = '-';
   var _dfuRunning = false;
   int _selfTestTapCount = 0;
   int _selfTestLastTapMs = 0;
@@ -53,25 +59,67 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
     await runWithBleLoading(context, () async {
       final api = widget.session.protocol;
       final gatt = widget.session.deviceInfoApi;
-      final manufacturer = await gatt.readManufacturerName();
-      final firmware = await gatt.readFirmwareRevision();
-      final hardware = await gatt.readHardwareRevision();
-      final model = await gatt.readModelNumber();
-      final mac = await api.readChipMac();
-      final battery = await api.readBatteryPower();
+      final gattResults = await Future.wait([
+        gatt.readSoftwareRevision(),
+        gatt.readFirmwareRevision(),
+        gatt.readHardwareRevision(),
+        gatt.readManufacturerName(),
+        gatt.readModelNumber(),
+      ]);
+      final paramResults = await Future.wait([
+        api.readChipMac(),
+        api.readBatteryPower(),
+        api.readBatteryExpend(),
+      ]);
       if (!mounted) return;
+      final expend = Lw003V3ParamHelpers.decodeBatteryExpend(paramResults[2].data);
       setState(() {
-        _manufacturer = manufacturer.isEmpty ? '-' : manufacturer;
-        _firmware = firmware.isEmpty ? '-' : firmware;
-        _hardware = hardware.isEmpty ? '-' : hardware;
-        _model = model.isEmpty ? '-' : model;
-        _mac = Lw003V3ParamHelpers.formatMac(mac.data);
+        _softwareVersion = _orDash(gattResults[0]);
+        _firmware = _orDash(gattResults[1]);
+        _hardware = _orDash(gattResults[2]);
+        _manufacturer = _orDash(gattResults[3]);
+        _model = _orDash(gattResults[4]);
+        _mac = Lw003V3ParamHelpers.formatMac(paramResults[0].data);
         if (_mac.isEmpty) _mac = '-';
-        if (battery.data.length >= 2) {
-          _battery = '${Lw003V3ParamHelpers.uint16(battery.data)}mV';
-        }
+        _batteryVoltage = Lw003V3ParamHelpers.formatBatteryVoltage(paramResults[1].data);
+        _bleAdv = expend?.bleAdv ?? '-';
+        _bleScan = expend?.bleScan ?? '-';
+        _lora = expend?.lora ?? '-';
       });
     });
+  }
+
+  String _orDash(String value) => value.isEmpty ? '-' : value;
+
+  Future<String> _injectDecoderFlags(String html) async {
+    final api = widget.session.protocol;
+    final keys = <MapEntry<Lw003V3ParamKey, String>>[
+      MapEntry(Lw003V3ParamKey.payloadIbeaconContent, 'iBeaconFlag'),
+      MapEntry(Lw003V3ParamKey.payloadEddystoneUidContent, 'EddystoneUIDFlag'),
+      MapEntry(Lw003V3ParamKey.payloadEddystoneUrlContent, 'EddystoneURLFlag'),
+      MapEntry(Lw003V3ParamKey.payloadEddystoneTlmContent, 'EddystoneTLMFlag'),
+      MapEntry(Lw003V3ParamKey.payloadBxpIbeaconContent, 'BXPiBeaconFlag'),
+      MapEntry(Lw003V3ParamKey.payloadBxpDeviceInfoContent, 'BXPDeviceInfoFlag'),
+      MapEntry(Lw003V3ParamKey.payloadBxpAccContent, 'BXPACCFlag'),
+      MapEntry(Lw003V3ParamKey.payloadBxpThContent, 'BXPTHFlag'),
+      MapEntry(Lw003V3ParamKey.payloadBxpButtonContent, 'BXPButtonFlag'),
+      MapEntry(Lw003V3ParamKey.payloadBxpTagContent, 'BXPTagFlag'),
+      MapEntry(Lw003V3ParamKey.payloadOtherContent, 'OtherTypeFlag'),
+    ];
+    var updated = html;
+    for (final entry in keys) {
+      try {
+        final result = await api.readPayloadParam(entry.key);
+        final flag = Lw003V3DataCodec.decodePayloadFlag(result.data);
+        updated = updated.replaceFirst(
+          RegExp('var ${entry.value} = 0x[0-9A-Fa-f]+;'),
+          'var ${entry.value} = 0x${flag.toRadixString(16).toUpperCase()};',
+        );
+      } catch (_) {
+        // Keep default flag when read fails.
+      }
+    }
+    return updated;
   }
 
   void _onHiddenSelfTestTap() {
@@ -102,6 +150,24 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _exportDecoder() async {
+    await runWithBleLoading(context, () async {
+      var html = await rootBundle.loadString('assets/decoder/decoder.html');
+      html = await _injectDecoderFlags(html);
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/LW003-B_V3_Decoder.html');
+      await file.writeAsString(html);
+      if (!mounted) return;
+      await Lw003V3ShareGuard.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: 'LW003-B_V3 Decoder',
+          text: 'LW003-B_V3 Decoder',
+        ),
+      );
+    });
   }
 
   Future<void> _updateFirmware() async {
@@ -143,6 +209,7 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
     try {
       Lw003V3DfuCoordinator.begin(mac: _mac);
       await widget.session.disconnect();
+      if (!mounted) return;
 
       progress = await showDfuProgressDialog(context);
       await Lw003V3DfuService.start(
@@ -155,6 +222,7 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
       closeDfuProgressDialog(context);
       await showCommonConfirmDialog(
         context: context,
+        title: 'Update Firmware',
         message: 'Update firmware successfully!\nPlease reconnect the device.',
         confirmText: 'OK',
         actionColor: BleScanViewModel.titleBarColor,
@@ -194,9 +262,11 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
     }
   }
 
-  Widget _infoRow(String label, String value, {Widget? trailing}) {
-    return SettingsCard(
+  Widget _infoLine(String label, String value, {Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Text(
@@ -208,21 +278,43 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
               ),
             ),
           ),
-          if (trailing == null)
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-              ),
-            )
-          else ...[
+          if (trailing != null) ...[
             Text(
               value,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: DeviceDetailTheme.textPrimary,
+              ),
             ),
             const SizedBox(width: 8),
             trailing,
+          ] else
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: DeviceDetailTheme.textPrimary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoCard(List<Widget> lines) {
+    return SettingsCard(
+      margin: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < lines.length; i++) ...[
+            if (i > 0) const SettingsDivider(),
+            lines[i],
           ],
         ],
       ),
@@ -236,33 +328,42 @@ class _SystemInfoPageState extends State<SystemInfoPage> {
       body: ListView(
         padding: const EdgeInsets.all(10),
         children: [
-          _infoRow('Manufacturer', _manufacturer),
-          _infoRow(
-            'Firmware Version',
-            _firmware,
-            trailing: SizedBox(
-              width: 70,
-              height: 40,
-              child: ElevatedButton(
-                onPressed: _dfuRunning ? null : _updateFirmware,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DeviceDetailTheme.primary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                ),
-                child: const Text('DFU', style: TextStyle(fontSize: 15)),
+          _infoCard([
+            _infoLine('Software Version', _softwareVersion),
+            _infoLine(
+              'Firmware Version',
+              _firmware,
+              trailing: BlueValueButton(
+                text: 'DFU',
+                minWidth: 70,
+                onTap: _dfuRunning ? null : _updateFirmware,
               ),
             ),
-          ),
-          _infoRow('Hardware Version', _hardware),
-          _infoRow('Product Model', _model),
-          _infoRow('MAC Address', _mac),
-          _infoRow('Battery', _battery),
+            _infoLine('Hardware Version', _hardware),
+          ]),
+          _infoCard([
+            _infoLine('Battery Voltage', _batteryVoltage),
+          ]),
+          _infoCard([
+            _infoLine('Mac Address', _mac),
+            _infoLine('Product Model', _model),
+            _infoLine('Manufacturer', _manufacturer),
+          ]),
+          _infoCard([
+            _infoLine('BLE ADV', _bleAdv),
+            _infoLine('BLE SCAN', _bleScan),
+            _infoLine('LoRa', _lora),
+          ]),
           SettingsCard(
             child: SettingsNavRow(
               title: 'Debugger Mode',
               onTap: _openDebuggerMode,
+            ),
+          ),
+          SettingsCard(
+            child: SettingsNavRow(
+              title: 'Decoder Export',
+              onTap: _exportDecoder,
             ),
           ),
           GestureDetector(

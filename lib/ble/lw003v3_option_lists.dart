@@ -40,6 +40,12 @@ class Lw003V3OptionLists {
     'Level 5',
   ];
 
+  static const defaultOperatingModes = [
+    'OFF',
+    'ON',
+    'Revert to last mode',
+  ];
+
   static const lowPowerPercents = ['10%', '20%', '30%', '40%', '50%'];
   static const duplicateDataFilters = ['No', 'MAC', 'MAC+Data Type', 'MAC+Raw Data'];
   static const bleScanPhyTypes = [

@@ -64,6 +64,29 @@ class Lw003V3ParamHelpers {
     return utf8.decode(data, allowMalformed: true).trim();
   }
 
+  /// Battery voltage in volts (native SystemInfoActivity: mV * 0.001, 3 decimals).
+  static String formatBatteryVoltage(List<int> data) {
+    if (data.length < 2) {
+      return '-';
+    }
+    final volts = uint16(data) * 0.001;
+    return '${volts.toStringAsFixed(3)}V';
+  }
+
+  /// 12-byte payload: BLE ADV count, BLE scan seconds, LoRa ms.
+  static ({String bleAdv, String bleScan, String lora})? decodeBatteryExpend(
+    List<int> data,
+  ) {
+    if (data.length < 12) {
+      return null;
+    }
+    return (
+      bleAdv: '${int32(data.sublist(0, 4))} times',
+      bleScan: '${int32(data.sublist(4, 8))} s',
+      lora: '${int32(data.sublist(8, 12))} ms',
+    );
+  }
+
   static String formatMac(List<int> data) {
     if (data.isEmpty) {
       return '';

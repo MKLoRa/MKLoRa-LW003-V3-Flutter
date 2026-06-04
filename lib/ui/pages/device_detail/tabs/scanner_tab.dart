@@ -18,6 +18,9 @@ class ScannerTab extends StatefulWidget {
 }
 
 class ScannerTabState extends State<ScannerTab> {
+  static const _dataRetentionTips =
+      '*Data retention strategy when the report interval isn\'t enough to upload all the data for the current reporting cycle';
+
   final _heartbeatController = TextEditingController();
   int _retentionIndex = 0;
   int _maxLengthIndex = 0;
@@ -143,12 +146,25 @@ class ScannerTabState extends State<ScannerTab> {
           ),
         ),
         SettingsCard(
-          child: SettingsLabelRow(
-            label: 'Data Retention Strategy',
-            child: BlueValueButton(
-              text: Lw003V3OptionLists.dataRetentionStrategies[_retentionIndex],
-              onTap: _pickRetention,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsLabelRow(
+                label: 'Data Retention Strategy',
+                child: BlueValueButton(
+                  text: Lw003V3OptionLists.dataRetentionStrategies[_retentionIndex],
+                  onTap: _pickRetention,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                _dataRetentionTips,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF333333),
+                ),
+              ),
+            ],
           ),
         ),
       ],

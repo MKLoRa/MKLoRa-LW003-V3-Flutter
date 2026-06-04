@@ -35,10 +35,10 @@ class _FilterBxpIbeaconPageState extends State<FilterBxpIbeaconPage> {
     await runWithBleLoading(context, () async {
       final api = widget.session.protocol;
       final results = await Future.wait([
-        api.readFilterMkIbeaconEnable(),
-        api.readFilterMkIbeaconUuid(),
-        api.readFilterMkIbeaconMajorRange(),
-        api.readFilterMkIbeaconMinorRange(),
+        api.readFilterBxpIbeaconEnable(),
+        api.readFilterBxpIbeaconUuid(),
+        api.readFilterBxpIbeaconMajorRange(),
+        api.readFilterBxpIbeaconMinorRange(),
       ]);
       if (!mounted) return;
       _enable = Lw003V3ParamHelpers.uint8(results[0].data) == 1;
@@ -100,10 +100,10 @@ class _FilterBxpIbeaconPageState extends State<FilterBxpIbeaconPage> {
       final majorMaxStr = _majorMax.text.trim();
       final minorMinStr = _minorMin.text.trim();
       final minorMaxStr = _minorMax.text.trim();
-      final okUuid = await api.writeFilterMkIbeaconUuid(Lw003V3ParamHelpers.hexToBytes(_uuid.text.trim()));
-      final okMajor = await api.writeFilterMkIbeaconMajorRange(_encodeRange(majorMinStr, majorMaxStr));
-      final okMinor = await api.writeFilterMkIbeaconMinorRange(_encodeRange(minorMinStr, minorMaxStr));
-      final okEnable = await api.writeFilterMkIbeaconEnable([_enable ? 1 : 0]);
+      final okUuid = await api.writeFilterBxpIbeaconUuid(Lw003V3ParamHelpers.hexToBytes(_uuid.text.trim()));
+      final okMajor = await api.writeFilterBxpIbeaconMajorRange(_encodeRange(majorMinStr, majorMaxStr));
+      final okMinor = await api.writeFilterBxpIbeaconMinorRange(_encodeRange(minorMinStr, minorMaxStr));
+      final okEnable = await api.writeFilterBxpIbeaconEnable([_enable ? 1 : 0]);
       if (mounted) await saveWithToast(context, () async => okUuid && okMajor && okMinor && okEnable);
     });
   }
@@ -121,7 +121,7 @@ class _FilterBxpIbeaconPageState extends State<FilterBxpIbeaconPage> {
   @override
   Widget build(BuildContext context) {
     return DetailScaffold(
-      title: 'MKiBeacon',
+      title: 'BXP-iBeacon Filter',
       showSave: true,
       onSave: _save,
       body: ListView(

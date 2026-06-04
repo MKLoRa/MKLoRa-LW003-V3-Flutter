@@ -97,11 +97,17 @@ class BleDeviceInfo {
     if (adv.manufacturerData.isEmpty) {
       return null;
     }
-    final data = adv.manufacturerData.values.first;
-    if (data.length != 15) {
-      return null;
+    for (final data in adv.manufacturerData.values) {
+      if (data.length >= 15) {
+        return data.length == 15 ? data : data.sublist(0, 15);
+      }
     }
-    return data;
+    return null;
+  }
+
+  /// True when the packet carries LW003 service data (0xAA0A), even if scan response is absent.
+  static bool isLw003Advertisement(ScanResult result) {
+    return _deviceTypeFromServiceData(result.advertisementData) != null;
   }
 
   /// 15-byte manufacturer data (company ID excluded), MAC at bytes 9..14.

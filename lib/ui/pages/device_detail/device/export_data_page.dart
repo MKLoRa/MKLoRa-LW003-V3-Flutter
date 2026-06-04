@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../ble/lw003v3.dart';
+import '../../../theme/device_detail_theme.dart';
 import '../../../widgets/ble_loading_overlay.dart';
 import '../../../widgets/common_confirm_dialog.dart';
-import '../../../widgets/device_detail/settings_widgets.dart';
+import '../../../../viewmodels/ble_scan_view_model.dart';
+import '../device_detail_utils.dart';
+
 class ExportDataPage extends StatefulWidget {
   const ExportDataPage({super.key, required this.session});
 
@@ -15,175 +20,311 @@ class ExportDataPage extends StatefulWidget {
 }
 
 class _ExportDataPageState extends State<ExportDataPage> {
-  final _daysController = TextEditingController();
-  late final Lw003V3ExportCoordinator _export;
+  final _timeController = TextEditingController();
+  StreamSubscription<Lw003V3StorageNotifyParseResult>? _storageSub;
+  var _started = false;
+  var _syncing = false;
+  var _stoppingOnBack = false;
+
+  Lw003V3ExportDataStore get _store => widget.session.exportData;
 
   @override
   void initState() {
     super.initState();
-    _export = widget.session.exportCoordinator;
-    _export.addListener(_refresh);
-    if (_export.startDays > 0) {
-      _daysController.text = _export.startDays.toString();
+    _restoreFromStore();
+    _storageSub = widget.session.client.storageNotifyEvents.listen(_onStorageNotify);
+  }
+
+  void _restoreFromStore() {
+    if (_store.startTimeDays > 0) {
+      _timeController.text = _store.startTimeDays.toString();
+      _started = true;
+      _syncing = false;
     }
   }
 
-  void _refresh() {
-    if (mounted) setState(() {});
+  void _onStorageNotify(Lw003V3StorageNotifyParseResult event) {
+    if (!mounted) return;
+    setState(() {
+      if (event.records != null && event.records!.isNotEmpty) {
+        _store.appendRecords(
+          event.records!,
+          insertAtHead: _store.startTimeDays == 65535,
+        );
+      }
+      if (event.totalSum != null) {
+        _store.totalSum = event.totalSum;
+      }
+    });
+    if (_stoppingOnBack && !_syncing) {
+      Navigator.of(context).pop();
+    }
   }
 
-  @override
-  void dispose() {
-    _export.removeListener(_refresh);
-    _daysController.dispose();
-    super.dispose();
-  }
+  bool get _hasData => _store.records.isNotEmpty;
+
+  bool get _canEditTime => !_syncing;
+
+  bool get _canStart => !_syncing;
+
+  bool get _canSync => _started;
+
+  bool get _canEmptyOrExport => _hasData && !_syncing;
+
+  String get _sumLabel =>
+      _store.totalSum == null ? 'Sum:N/A' : 'Sum:${_store.totalSum}';
+
+  String get _countLabel => 'Count:${_store.records.length}';
 
   Future<void> _start() async {
-    final days = int.tryParse(_daysController.text.trim());
+    final text = _timeController.text.trim();
+    final days = int.tryParse(text);
     if (days == null || days < 1 || days > 65535) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Days must be 1~65535')),
-        );
+        showProtocolResultToast(context, ok: false);
       }
       return;
     }
     await runWithBleLoading(context, () async {
-      _export.resetSession();
-      _export.startDays = days;
-      final ok = await widget.session.protocol.writeReadStorageData(
-        Lw003V3ParamHelpers.uint16Bytes(days),
-      );
-      if (ok) {
-        _export.isStarted = true;
-        _export.isSyncing = true;
-        await widget.session.protocol.writeSyncEnable([1]);
+      _store.clear();
+      await Lw003V3TrackedFile.write('');
+      _store.startTimeDays = days;
+      final ok = await widget.session.protocol.startStorageDataRead(days);
+      if (!ok) {
+        throw Exception('start failed');
       }
-      _refresh();
-      if (mounted && !ok) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed')));
-      }
+      if (!mounted) return;
+      setState(() {
+        _started = true;
+        _syncing = true;
+      });
     });
   }
 
   Future<void> _toggleSync() async {
-    if (!_export.isStarted) return;
+    if (!_started) return;
     await runWithBleLoading(context, () async {
-      final enable = !_export.isSyncing;
-      final ok = await widget.session.protocol.writeSyncEnable([enable ? 1 : 0]);
-      if (ok) {
-        _export.isSyncing = enable;
+      final enable = !_syncing;
+      final ok = await widget.session.protocol.setStorageSyncEnabled(enable);
+      if (!ok) {
+        throw Exception('sync failed');
       }
-      _refresh();
+      if (!mounted) return;
+      setState(() => _syncing = enable);
     });
   }
 
   Future<void> _empty() async {
     final ok = await showCommonConfirmDialog(
       context: context,
+      title: 'Warning!',
       message: 'Are you sure to empty the saved tracked datas?',
+      confirmText: 'OK',
+      actionColor: BleScanViewModel.titleBarColor,
     );
     if (!ok || !mounted) return;
     await runWithBleLoading(context, () async {
-      final cleared = await widget.session.protocol.writeClearStorageData();
-      if (cleared) {
-        _export.resetSession();
+      final cleared = await widget.session.protocol.writeClearStorageDataEmpty();
+      if (!cleared) {
+        throw Exception('clear failed');
       }
-      _refresh();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(cleared ? 'Empty success!' : 'Failed')),
-        );
-      }
+      _store.clear();
+      await Lw003V3TrackedFile.write('');
+      if (!mounted) return;
+      setState(() {
+        _started = false;
+        _syncing = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Empty success!')),
+      );
     });
   }
 
-  Future<void> _shareExport() async {
-    final text = _export.buildExportText();
-    if (text.isEmpty) {
+  Future<void> _export() async {
+    if (!_canEmptyOrExport) return;
+    final log = _store.exportText.toString();
+    if (log.isEmpty) return;
+    await runWithBleLoading(context, () async {
+      await Lw003V3TrackedFile.write('');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await Lw003V3TrackedFile.write(log);
+    });
+    final file = await Lw003V3TrackedFile.trackedFile();
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path)],
+        subject: 'Tracked Log',
+        text: 'Tracked Log',
+      ),
+    );
+  }
+
+  Future<void> _onBack() async {
+    if (_syncing) {
+      _stoppingOnBack = true;
+      await runWithBleLoading(
+        context,
+        () => widget.session.protocol.setStorageSyncEnabled(false),
+      );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No data to export')),
-        );
+        setState(() => _syncing = false);
       }
-      return;
+      _stoppingOnBack = false;
     }
-    await SharePlus.instance.share(ShareParams(text: text, subject: 'Tracked Log'));
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _storageSub?.cancel();
+    _timeController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final sumLabel = _export.totalSum == null ? 'Sum:N/A' : 'Sum:${_export.totalSum}';
-    return DetailScaffold(
-      title: 'Export Data',
-      body: ListView(
-        padding: const EdgeInsets.all(10),
-        children: [
-          SettingsCard(
-            child: SettingsLabelRow(
-              label: 'Read Last N Days',
-              child: IgnorePointer(
-                ignoring: _export.isStarted,
-                child: SettingsTextField(
-                  controller: _daysController,
-                  hint: '1~65535',
-                ),
-              ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await _onBack();
+      },
+      child: Scaffold(
+        backgroundColor: DeviceDetailTheme.card,
+        appBar: AppBar(
+          backgroundColor: DeviceDetailTheme.primary,
+          elevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+            onPressed: _onBack,
+          ),
+          title: const Text(
+            'Local Data Sync',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
             ),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _export.isStarted ? null : _start,
-                  child: const Text('Start'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _export.isStarted ? _toggleSync : null,
-                  child: Text(_export.isSyncing ? 'Stop' : 'Sync'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text('$sumLabel  Count:${_export.records.length}'),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _export.records.isEmpty ? null : _empty,
-                  child: const Text('Empty'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _export.records.isEmpty ? null : _shareExport,
-                  child: const Text('Export'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ..._export.records.map(
-            (r) => SettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
                 children: [
-                  Text(r.timeLabel, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('MAC: ${r.mac}'),
-                  Text('RSSI: ${r.rssi}dBm  Type: ${r.deviceType}'),
-                  if (r.rawData.isNotEmpty) Text('Raw: ${r.rawData}'),
+                  const Text('Time', style: TextStyle(fontSize: 13)),
+                  Expanded(
+                    child: TextField(
+                      controller: _timeController,
+                      enabled: _canEditTime,
+                      textAlign: TextAlign.center,
+                      keyboardType: TextInputType.number,
+                      maxLength: 5,
+                      decoration: const InputDecoration(
+                        hintText: '1~65535',
+                        counterText: '',
+                        isDense: true,
+                        border: UnderlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const Text('Days', style: TextStyle(fontSize: 13)),
+                  const SizedBox(width: 6),
+                  TextButton(
+                    onPressed: _canStart ? _start : null,
+                    style: TextButton.styleFrom(
+                      backgroundColor: DeviceDetailTheme.primary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: Colors.grey.shade400,
+                      disabledForegroundColor: Colors.white70,
+                      minimumSize: const Size(56, 40),
+                    ),
+                    child: const Text('Start'),
+                  ),
+                  IconButton(
+                    onPressed: _canSync ? _toggleSync : null,
+                    icon: Icon(
+                      _syncing ? Icons.stop_circle_outlined : Icons.sync,
+                      color: _canSync
+                          ? DeviceDetailTheme.primary
+                          : Colors.grey.shade400,
+                    ),
+                  ),
+                  Text(
+                    _syncing ? 'Stop' : 'Sync',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: _canSync ? null : Colors.grey.shade400,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _canEmptyOrExport ? _empty : null,
+                    child: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.delete_outline, size: 22),
+                        Text('Empty', style: TextStyle(fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _canEmptyOrExport ? _export : null,
+                    child: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.upload_outlined, size: 22),
+                        Text('Export', style: TextStyle(fontSize: 13)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
+            Row(
+              children: [
+                Expanded(
+                  child: Text(_sumLabel, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+                ),
+                Expanded(
+                  child: Text(_countLabel, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+                ),
+              ],
+            ),
+            const Divider(height: 20),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                itemCount: _store.records.length,
+                itemBuilder: (context, index) {
+                  final item = _store.records[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Time:${item.timeLabel}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                        if (item.rawData.isNotEmpty)
+                          Text(
+                            'Raw Data:${item.rawData}',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

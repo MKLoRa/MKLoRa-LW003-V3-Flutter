@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../ble/lw003v3_device_session.dart';
-import '../../../../../../ble/lw003v3_protocol_named_api.dart';
+import '../../../../../../ble/lw003v3.dart';
 import '../../../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../../device_detail_utils.dart';
+import 'filter_bxp_button_page.dart';
 import 'filter_bxp_ibeacon_page.dart';
+import 'filter_bxp_tag_page.dart';
 import 'filter_ibeacon_page.dart';
-import 'filter_mk_ibeacon_acc_page.dart';
 import 'filter_other_page.dart';
 import 'filter_tlm_page.dart';
 import 'filter_uid_page.dart';
 import 'filter_url_page.dart';
 
-/// Filter by Raw Data — aligned with native FilterRawDataSwitchActivity (9-byte 0x5C).
+/// Filter by Raw Data — aligned with native FilterRawDataSwitchActivity (0x9A, 11 bytes).
 class FilterRawDataPage extends StatefulWidget {
   const FilterRawDataPage({super.key, required this.session});
   final Lw003V3DeviceSession session;
@@ -23,15 +23,7 @@ class FilterRawDataPage extends StatefulWidget {
 }
 
 class _FilterRawDataPageState extends State<FilterRawDataPage> {
-  bool _other = false;
-  bool _ibeacon = false;
-  bool _uid = false;
-  bool _url = false;
-  bool _tlm = false;
-  bool _bxpAcc = false;
-  bool _bxpTh = false;
-  bool _mkIbeacon = false;
-  bool _mkIbeaconAcc = false;
+  Lw003V3FilterRawDataSwitchState? _flags;
 
   @override
   void initState() {
@@ -42,18 +34,8 @@ class _FilterRawDataPageState extends State<FilterRawDataPage> {
   Future<void> _load() async {
     await runWithBleLoading(context, () async {
       final data = (await widget.session.protocol.readFilterRawData()).data;
-      if (!mounted || data.length < 9) return;
-      setState(() {
-        _other = data[0] == 1;
-        _ibeacon = data[1] == 1;
-        _uid = data[2] == 1;
-        _url = data[3] == 1;
-        _tlm = data[4] == 1;
-        _bxpAcc = data[5] == 1;
-        _bxpTh = data[6] == 1;
-        _mkIbeacon = data[7] == 1;
-        _mkIbeaconAcc = data[8] == 1;
-      });
+      if (!mounted) return;
+      setState(() => _flags = Lw003V3DataCodec.decodeFilterRawDataSwitches(data));
     });
   }
 
@@ -62,18 +44,14 @@ class _FilterRawDataPageState extends State<FilterRawDataPage> {
     if (mounted) await _load();
   }
 
-  Future<void> _toggleBxp({
+  Future<void> _toggleSwitch({
     required bool current,
-    required Future<bool> Function(int value) write,
-    required void Function(bool value) setLocal,
+    required Future<bool> Function(List<int> data) write,
   }) async {
-    final next = !current;
-    setState(() => setLocal(next));
     await runWithBleLoading(context, () async {
-      final ok = await write(next ? 1 : 0);
+      final ok = await write([current ? 0 : 1]);
       if (!mounted) return;
       if (!ok) {
-        setState(() => setLocal(current));
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Save failed')),
         );
@@ -100,80 +78,102 @@ class _FilterRawDataPageState extends State<FilterRawDataPage> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
+    final flags = _flags;
     return DetailScaffold(
       title: 'Filter by Raw Data',
       body: ListView(
         padding: const EdgeInsets.all(10),
         children: [
-          SettingsCard(
-            margin: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _navRow(
-                  title: 'iBeacon',
-                  enabled: _ibeacon,
-                  onTap: () => _openSubPage(FilterIbeaconPage(session: session)),
-                ),
-                const SettingsDivider(),
-                _navRow(
-                  title: 'Eddystone-UID',
-                  enabled: _uid,
-                  onTap: () => _openSubPage(FilterUidPage(session: session)),
-                ),
-                const SettingsDivider(),
-                _navRow(
-                  title: 'Eddystone-URL',
-                  enabled: _url,
-                  onTap: () => _openSubPage(FilterUrlPage(session: session)),
-                ),
-                const SettingsDivider(),
-                _navRow(
-                  title: 'Eddystone-TLM',
-                  enabled: _tlm,
-                  onTap: () => _openSubPage(FilterTlmPage(session: session)),
-                ),
-                const SettingsDivider(),
-                SettingsSwitchRow(
-                  label: 'BXP – ACC',
-                  value: _bxpAcc,
-                  onChanged: (_) => _toggleBxp(
-                    current: _bxpAcc,
-                    write: (v) => session.protocol.writeFilterBxpAcc([v]),
-                    setLocal: (v) => _bxpAcc = v,
+          if (flags == null)
+            const SettingsCard(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(child: Text('Loading…')),
+              ),
+            )
+          else
+            SettingsCard(
+              margin: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _navRow(
+                    title: 'iBeacon',
+                    enabled: flags.ibeacon,
+                    onTap: () => _openSubPage(FilterIbeaconPage(session: session)),
                   ),
-                ),
-                const SettingsDivider(),
-                SettingsSwitchRow(
-                  label: 'BXP - T&H',
-                  value: _bxpTh,
-                  onChanged: (_) => _toggleBxp(
-                    current: _bxpTh,
-                    write: (v) => session.protocol.writeFilterBxpTh([v]),
-                    setLocal: (v) => _bxpTh = v,
+                  const SettingsDivider(),
+                  _navRow(
+                    title: 'Eddystone-UID',
+                    enabled: flags.uid,
+                    onTap: () => _openSubPage(FilterUidPage(session: session)),
                   ),
-                ),
-                const SettingsDivider(),
-                _navRow(
-                  title: 'MKiBeacon',
-                  enabled: _mkIbeacon,
-                  onTap: () => _openSubPage(FilterBxpIbeaconPage(session: session)),
-                ),
-                const SettingsDivider(),
-                _navRow(
-                  title: 'MKiBeacon&ACC',
-                  enabled: _mkIbeaconAcc,
-                  onTap: () => _openSubPage(FilterMkIbeaconAccPage(session: session)),
-                ),
-                const SettingsDivider(),
-                _navRow(
-                  title: 'Other',
-                  enabled: _other,
-                  onTap: () => _openSubPage(FilterOtherPage(session: session)),
-                ),
-              ],
+                  const SettingsDivider(),
+                  _navRow(
+                    title: 'Eddystone-URL',
+                    enabled: flags.url,
+                    onTap: () => _openSubPage(FilterUrlPage(session: session)),
+                  ),
+                  const SettingsDivider(),
+                  _navRow(
+                    title: 'Eddystone-TLM',
+                    enabled: flags.tlm,
+                    onTap: () => _openSubPage(FilterTlmPage(session: session)),
+                  ),
+                  const SettingsDivider(),
+                  _navRow(
+                    title: 'BXP - iBeacon',
+                    enabled: flags.bxpIbeacon,
+                    onTap: () => _openSubPage(FilterBxpIbeaconPage(session: session)),
+                  ),
+                  const SettingsDivider(),
+                  SettingsSwitchRow(
+                    label: 'BXP - Device Info',
+                    value: flags.bxpDevice,
+                    onChanged: (_) => _toggleSwitch(
+                      current: flags.bxpDevice,
+                      write: session.protocol.writeFilterBxpDevice,
+                    ),
+                  ),
+                  const SettingsDivider(),
+                  SettingsSwitchRow(
+                    label: 'BXP – ACC',
+                    value: flags.bxpAcc,
+                    onChanged: (_) => _toggleSwitch(
+                      current: flags.bxpAcc,
+                      write: session.protocol.writeFilterBxpAcc,
+                    ),
+                  ),
+                  const SettingsDivider(),
+                  SettingsSwitchRow(
+                    label: 'BXP - T&H',
+                    value: flags.bxpTh,
+                    onChanged: (_) => _toggleSwitch(
+                      current: flags.bxpTh,
+                      write: session.protocol.writeFilterBxpTh,
+                    ),
+                  ),
+                  const SettingsDivider(),
+                  _navRow(
+                    title: 'BXP - Button',
+                    enabled: flags.bxpButton,
+                    onTap: () => _openSubPage(FilterBxpButtonPage(session: session)),
+                  ),
+                  const SettingsDivider(),
+                  _navRow(
+                    title: 'BXP - Tag',
+                    enabled: flags.bxpTag,
+                    onTap: () => _openSubPage(FilterBxpTagPage(session: session)),
+                  ),
+                  const SettingsDivider(),
+                  _navRow(
+                    title: 'Other',
+                    enabled: flags.other,
+                    onTap: () => _openSubPage(FilterOtherPage(session: session)),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
